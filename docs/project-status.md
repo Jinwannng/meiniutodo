@@ -4,9 +4,9 @@
 
 ## 当前结论
 
-产品定义和 MVP 路线已经完成，Issue 01 的原生 Activity detector/menu bar shell 已实现并通过本地自动化验证。现在的唯一前置门槛是 Issue 01 的真实设备手动验收；`SessionEngine` 以及后续完整 MVP 功能尚未开始实现。
+产品定义和 MVP 路线已经完成，Issue 01 的原生 Activity detector/menu bar shell 已实现并通过本地自动化验证。Issue 01 的真实设备手动验收仍是前置门槛；Issue 02 的确定性 `SessionEngine` 和菜单栏手动生命周期已经在 `feature/session-engine` 实现，等待真实设备验收。
 
-当前仓库在 `main` 分支，工作区干净。GitHub remote 已配置为 `Jinwannng/meiniutodo.git`，本地提交尚未推送。
+当前仓库在 `feature/session-engine` 分支，工作区包含本次 Issue 02 实现。GitHub remote 已配置为 `Jinwannng/meiniutodo.git`，本地提交尚未推送。
 
 ## 进度概览
 
@@ -18,7 +18,7 @@
 | Xcode 开发环境 | 已完成 | Xcode 26.6 安装在外置 SSD，并已设为当前工具链 |
 | Issue 01 实现 | 已完成 | Activity 检测器、菜单栏 shell、Sandbox、测试和构建脚本 |
 | Issue 01 真实设备验收 | 待人工 | 键鼠覆盖、权限、锁屏/睡眠、菜单栏刷新、能耗 |
-| SessionEngine | 未开始 | Issue 02 |
+| SessionEngine | 已实现，待人工验收 | 注入时间的纯状态机、手动 Start/Stop、倒计时和菜单栏接入；Issue 02 |
 | 自动启动与 Activation Window | 未开始 | Issue 03 |
 | Away Grace | 未开始 | Issue 04 |
 | 设置与本地持久化 | 未开始 | Issue 06 |
@@ -83,7 +83,7 @@ Issue 06 设置与持久化   Issue 07 结束通知
 Issue 08 异常恢复与 exactly-once
 ```
 
-- Issue 02：建立注入时钟的纯 `SessionEngine`，支持手动 Start/Stop、40 分钟倒计时、completed/cancelled outcome。
+- Issue 02：已建立注入时间的纯 `SessionEngine`，支持手动 Start/Stop、40 分钟倒计时、一次性 completed/cancelled outcome；菜单栏已接入状态、倒计时、Settings 和 Quit。仍需在目标 Mac 上完成人工菜单栏验收。
 - Issue 03：接入 Activity qualification，支持 1 分钟 Activation Window、重置和 auto-start 开关。
 - Issue 04：实现 Away Grace、原 deadline、输入返回、锁屏/睡眠边界和 completed-vs-away 判定。
 - Issue 05：实现完成/取消后的 auto-start suppression 与真实 Activity break re-arm。

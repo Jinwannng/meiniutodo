@@ -13,11 +13,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MeiniuTodoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var activityModel = ActivityModel()
+    @StateObject private var sessionModel = SessionModel()
 
     var body: some Scene {
         MenuBarExtra {
             Text("MeiniuTodo")
                 .font(.headline)
+
+            Label(sessionModel.stateTitle, systemImage: sessionModel.stateSymbol)
+
+            if let remainingDescription = sessionModel.remainingDescription {
+                Text("Remaining: " + remainingDescription)
+                    .font(.caption)
+            }
+
+            if let lastOutcome = sessionModel.lastOutcome {
+                Text("Last Session: \(lastOutcome.title)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Divider()
 
             Label(activityModel.statusTitle, systemImage: activityModel.statusSymbol)
 
@@ -32,13 +48,33 @@ struct MeiniuTodoApp: App {
 
             Divider()
 
+            if sessionModel.isRunning {
+                Button("Stop") {
+                    sessionModel.stop()
+                }
+            } else {
+                Button("Start") {
+                    sessionModel.start()
+                }
+            }
+
+            SettingsLink {
+                Text("Settings")
+            }
+
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
         } label: {
-            Image(systemName: activityModel.statusSymbol)
-                .accessibilityLabel(activityModel.statusTitle)
+            Label(sessionModel.menuBarTitle, systemImage: sessionModel.stateSymbol)
+                .accessibilityLabel(sessionModel.stateTitle)
         }
         .menuBarExtraStyle(.menu)
+
+        Settings {
+            Text("Settings will be available in a later update.")
+                .padding()
+                .frame(width: 320, height: 160)
+        }
     }
 }
