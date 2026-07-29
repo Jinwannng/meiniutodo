@@ -73,6 +73,175 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertNil(update.outcome)
     }
 
+    func testReturningBeforeAwayDeadlineKeepsOriginalSession() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                awayGracePeriod: 60
+            )
+        )
+        _ = engine.handle(.start(at: start))
+
+        let away = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(30))
+        )
+        let duringGrace = engine.handle(
+            .advance(to: start.addingTimeInterval(60))
+        )
+        let returned = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(80))
+        )
+
+        XCTAssertEqual(away.state, .awayGrace)
+        XCTAssertEqual(away.remaining, 90)
+        XCTAssertEqual(duringGrace.state, .awayGrace)
+        XCTAssertEqual(duringGrace.remaining, 60)
+        XCTAssertEqual(returned.state, .running)
+        XCTAssertEqual(returned.remaining, 40)
+    }
+
+    func testAwayDeadlineEndsSessionWithAwayOutcome() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                awayGracePeriod: 60
+            )
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(30))
+        )
+
+        let beforeDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(89))
+        )
+        let atDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(90))
+        )
+        let afterDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(91))
+        )
+
+        XCTAssertEqual(beforeDeadline.state, .awayGrace)
+        XCTAssertEqual(beforeDeadline.remaining, 31)
+        XCTAssertEqual(atDeadline.state, .waiting)
+        XCTAssertEqual(atDeadline.outcome, .away)
+        XCTAssertNil(afterDeadline.outcome)
+    }
+
+    func testSessionDeadlineWinsAnExactAwayDeadlineTie() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 90,
+                awayGracePeriod: 60
+            )
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(30))
+        )
+
+        let update = engine.handle(
+            .advance(to: start.addingTimeInterval(90))
+        )
+
+        XCTAssertEqual(update.state, .waiting)
+        XCTAssertEqual(update.outcome, .completed)
+    }
+
+    func testReturningAtAwayDeadlineEndsSessionBeforeItCanRestore() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                awayGracePeriod: 60
+            )
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(30))
+        )
+
+        let update = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(90))
+        )
+
+        XCTAssertEqual(update.state, .waiting)
+        XCTAssertEqual(update.outcome, .away)
+    }
+
+    func testSystemAwayAndReturnUseTheSameAwayGraceRule() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                awayGracePeriod: 60
+            )
+        )
+        _ = engine.handle(.start(at: start))
+
+        let away = engine.handle(
+            .systemAway(at: start.addingTimeInterval(30))
+        )
+        let returned = engine.handle(
+            .systemAvailable(
+                isActive: true,
+                at: start.addingTimeInterval(80)
+            )
+        )
+
+        XCTAssertEqual(away.state, .awayGrace)
+        XCTAssertEqual(away.remaining, 90)
+        XCTAssertEqual(returned.state, .running)
+        XCTAssertEqual(returned.remaining, 40)
+    }
+
+    func testChangingAwayGraceDuringSessionAppliesToTheNextSessionOnly() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                awayGracePeriod: 60
+            )
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(30))
+        )
+
+        let changed = engine.handle(
+            .settingsChanged(
+                configuration: SessionConfiguration(
+                    duration: 120,
+                    awayGracePeriod: 10
+                ),
+                at: start.addingTimeInterval(40)
+            )
+        )
+        let beforeOriginalDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(89))
+        )
+        let originalAwayDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(90))
+        )
+
+        _ = engine.handle(.start(at: start.addingTimeInterval(100)))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(110))
+        )
+        let nextSessionAwayDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(120))
+        )
+
+        XCTAssertEqual(changed.state, .awayGrace)
+        XCTAssertEqual(beforeOriginalDeadline.state, .awayGrace)
+        XCTAssertEqual(originalAwayDeadline.outcome, .away)
+        XCTAssertEqual(nextSessionAwayDeadline.outcome, .away)
+    }
+
     func testDeadlineWinsWhenStopArrivesAtTheExactBoundary() {
         let start = Date(timeIntervalSince1970: 100)
         var engine = SessionEngine(

@@ -44,6 +44,8 @@ final class SessionModel: ObservableObject {
             return "Qualifying"
         case .running:
             return "Running"
+        case .awayGrace:
+            return "Away Grace"
         }
     }
 
@@ -55,6 +57,8 @@ final class SessionModel: ObservableObject {
             return "hourglass"
         case .running:
             return "timer"
+        case .awayGrace:
+            return "figure.walk"
         }
     }
 
@@ -71,7 +75,7 @@ final class SessionModel: ObservableObject {
     }
 
     var isRunning: Bool {
-        update.state == .running
+        update.state == .running || update.state == .awayGrace
     }
 
     func start() {
@@ -84,6 +88,27 @@ final class SessionModel: ObservableObject {
     }
 
     func receive(_ observation: ActivityObservation) {
+        if let signal = observation.systemSignal {
+            switch signal {
+            case .systemWillSleep,
+                 .screensDidSleep,
+                 .sessionDidResignActive:
+                apply(engine.handle(.systemAway(at: observation.observedAt)))
+            case .systemDidWake,
+                 .screensDidWake,
+                 .sessionDidBecomeActive:
+                apply(
+                    engine.handle(
+                        .systemAvailable(
+                            isActive: observation.isActive,
+                            at: observation.observedAt
+                        )
+                    )
+                )
+            }
+            return
+        }
+
         apply(
             engine.handle(
                 .activity(isActive: observation.isActive, at: observation.observedAt)
@@ -93,11 +118,15 @@ final class SessionModel: ObservableObject {
 
     func updateSettings(
         activationWindow: TimeInterval? = nil,
+        awayGracePeriod: TimeInterval? = nil,
         autoStartEnabled: Bool? = nil
     ) {
         var newConfiguration = configuration
         if let activationWindow {
             newConfiguration.activationWindow = activationWindow
+        }
+        if let awayGracePeriod {
+            newConfiguration.awayGracePeriod = awayGracePeriod
         }
         if let autoStartEnabled {
             newConfiguration.autoStartEnabled = autoStartEnabled

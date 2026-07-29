@@ -4,6 +4,7 @@ public enum SessionState: String, Equatable, Sendable {
     case waiting
     case qualifying
     case running
+    case awayGrace
 }
 
 public enum SessionOutcome: String, Equatable, Sendable {
@@ -38,6 +39,8 @@ public enum SessionCommand: Equatable, Sendable {
     case advance(to: Date)
     case stop(at: Date)
     case activity(isActive: Bool, at: Date)
+    case systemAway(at: Date)
+    case systemAvailable(isActive: Bool, at: Date)
     case settingsChanged(configuration: SessionConfiguration, at: Date)
 }
 
@@ -63,20 +66,25 @@ public struct SessionEngine: Sendable {
 
     private var deadline: Date?
     private var qualificationDeadline: Date?
+    private var awayDeadline: Date?
+    private var activeAwayGracePeriod: TimeInterval?
     private var activityIsActive = false
     private var autoStartSuppressed = false
+    private var lastActiveAt: Date?
 
     public init(configuration: SessionConfiguration = .default) {
         self.configuration = configuration
         self.state = .waiting
         self.deadline = nil
         self.qualificationDeadline = nil
+        self.awayDeadline = nil
+        self.activeAwayGracePeriod = nil
     }
 
     public mutating func handle(_ command: SessionCommand) -> SessionUpdate {
         switch command {
         case .start(let now):
-            if state == .running {
+            if state == .running || state == .awayGrace {
                 return handle(.advance(to: now))
             }
             return beginSession(at: now, observedAt: now)
@@ -97,7 +105,21 @@ public struct SessionEngine: Sendable {
                 return update(at: now)
             }
 
-            guard let deadline, state == .running else {
+            guard let deadline,
+                  state == .running || state == .awayGrace
+            else {
+                return update(at: now)
+            }
+
+            if state == .awayGrace, let awayDeadline {
+                if now >= deadline {
+                    return finish(outcome: .completed, at: now)
+                }
+
+                if now >= awayDeadline {
+                    return finish(outcome: .away, at: now)
+                }
+
                 return update(at: now)
             }
 
@@ -108,65 +130,123 @@ public struct SessionEngine: Sendable {
             return update(at: now)
 
         case .stop(let now):
-            guard let deadline, state == .running else {
+            guard state == .running || state == .awayGrace else {
                 return update(at: now)
             }
 
-            if now >= deadline {
-                return finish(outcome: .completed, at: now)
+            let current = handle(.advance(to: now))
+            if current.outcome != nil {
+                return current
             }
 
             return finish(outcome: .cancelled, at: now)
 
         case .activity(let isActive, let now):
+            let wasActive = activityIsActive
             activityIsActive = isActive
-            guard isActive else {
-                if state == .qualifying {
-                    qualificationDeadline = nil
-                    state = .waiting
+            if isActive {
+                lastActiveAt = now
+
+                if state == .awayGrace {
+                    let current = handle(.advance(to: now))
+                    if current.outcome != nil {
+                        return current
+                    }
+
+                    state = .running
+                    awayDeadline = nil
+                    return update(at: now)
                 }
+
+                guard configuration.autoStartEnabled else {
+                    if state == .qualifying {
+                        qualificationDeadline = nil
+                        state = .waiting
+                    }
+                    return update(at: now)
+                }
+
+                guard !autoStartSuppressed else {
+                    return update(at: now)
+                }
+
+                if state == .qualifying,
+                   let qualificationDeadline,
+                   now >= qualificationDeadline {
+                    return beginSession(
+                        at: qualificationDeadline,
+                        observedAt: now
+                    )
+                }
+
                 if state == .waiting {
-                    autoStartSuppressed = false
+                    state = .qualifying
+                    qualificationDeadline = now.addingTimeInterval(
+                        configuration.activationWindow
+                    )
                 }
+
                 return update(at: now)
             }
 
-            guard configuration.autoStartEnabled else {
-                if state == .qualifying {
-                    qualificationDeadline = nil
-                    state = .waiting
-                }
-                return update(at: now)
-            }
-
-            guard !autoStartSuppressed else {
-                return update(at: now)
-            }
-
-            if state == .qualifying,
-               let qualificationDeadline,
-               now >= qualificationDeadline {
-                return beginSession(
-                    at: qualificationDeadline,
+            if state == .running {
+                return beginAwayGrace(
+                    from: wasActive ? (lastActiveAt ?? now) : now,
                     observedAt: now
                 )
             }
 
+            if state == .awayGrace {
+                return handle(.advance(to: now))
+            }
+
+            if state == .qualifying {
+                qualificationDeadline = nil
+                state = .waiting
+            }
+
             if state == .waiting {
-                state = .qualifying
-                qualificationDeadline = now.addingTimeInterval(
-                    configuration.activationWindow
-                )
+                autoStartSuppressed = false
             }
 
             return update(at: now)
+
+        case .systemAway(let now):
+            activityIsActive = false
+
+            if state == .running {
+                return beginAwayGrace(from: now, observedAt: now)
+            }
+
+            if state == .awayGrace {
+                return handle(.advance(to: now))
+            }
+
+            if state == .qualifying {
+                qualificationDeadline = nil
+                state = .waiting
+            }
+
+            if state == .waiting {
+                autoStartSuppressed = false
+            }
+
+            return update(at: now)
+
+        case .systemAvailable(let isActive, let now):
+            let current = handle(.advance(to: now))
+            if current.outcome != nil || !isActive {
+                return current
+            }
+
+            return handle(.activity(isActive: true, at: now))
 
         case .settingsChanged(let newConfiguration, let now):
             let activationWindowChanged =
                 newConfiguration.activationWindow != configuration.activationWindow
             configuration = newConfiguration
 
-            guard state != .running else {
+            guard state != .running, state != .awayGrace else {
                 return update(at: now)
             }
 
@@ -202,8 +282,26 @@ public struct SessionEngine: Sendable {
         autoStartSuppressed = false
         qualificationDeadline = nil
         deadline = start.addingTimeInterval(configuration.duration)
+        awayDeadline = nil
+        activeAwayGracePeriod = configuration.awayGracePeriod
+        lastActiveAt = now
         state = .running
         return update(at: now)
+    }
+
+    private mutating func beginAwayGrace(
+        from start: Date,
+        observedAt now: Date
+    ) -> SessionUpdate {
+        guard state == .running else {
+            return update(at: now)
+        }
+
+        let gracePeriod = activeAwayGracePeriod ?? configuration.awayGracePeriod
+        awayDeadline = start.addingTimeInterval(gracePeriod)
+        state = .awayGrace
+
+        return handle(.advance(to: now))
     }
 
     private mutating func finish(
@@ -211,6 +309,9 @@ public struct SessionEngine: Sendable {
         at now: Date
     ) -> SessionUpdate {
         deadline = nil
+        qualificationDeadline = nil
+        awayDeadline = nil
+        activeAwayGracePeriod = nil
         state = .waiting
         autoStartSuppressed = activityIsActive
         return update(at: now, outcome: outcome)
@@ -218,7 +319,7 @@ public struct SessionEngine: Sendable {
 
     private func update(at now: Date, outcome: SessionOutcome? = nil) -> SessionUpdate {
         let remaining: TimeInterval?
-        if let deadline, state == .running {
+        if let deadline, state == .running || state == .awayGrace {
             remaining = max(0, deadline.timeIntervalSince(now))
         } else {
             remaining = nil

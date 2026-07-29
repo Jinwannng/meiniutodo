@@ -19,6 +19,9 @@ struct SessionSettingsView: View {
     @AppStorage(SessionSettingsKey.activationWindow)
     private var activationWindow: Double = SessionConfiguration.default.activationWindow
 
+    @AppStorage(SessionSettingsKey.awayGracePeriod)
+    private var awayGracePeriod: Double = SessionConfiguration.default.awayGracePeriod
+
     @AppStorage(SessionSettingsKey.autoStartEnabled)
     private var autoStartEnabled: Bool = SessionConfiguration.default.autoStartEnabled
 
@@ -49,6 +52,26 @@ struct SessionSettingsView: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
 
+            HStack(spacing: 12) {
+                Text("Away Grace Period")
+
+                Spacer(minLength: 16)
+
+                Stepper(
+                    "",
+                    value: $awayGracePeriod,
+                    in: 10...1_800,
+                    step: 10
+                )
+                .labelsHidden()
+                .accessibilityLabel("Away Grace Period")
+            }
+
+            Text("Current value: " + Self.format(seconds: awayGracePeriod))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+
             Divider()
 
             Text("Automatic start stays quiet while the window is qualifying.")
@@ -60,6 +83,9 @@ struct SessionSettingsView: View {
         .frame(width: 360, height: 220, alignment: .topLeading)
         .onChange(of: activationWindow) { _, value in
             sessionModel.updateSettings(activationWindow: value)
+        }
+        .onChange(of: awayGracePeriod) { _, value in
+            sessionModel.updateSettings(awayGracePeriod: value)
         }
         .onChange(of: autoStartEnabled) { _, value in
             sessionModel.updateSettings(autoStartEnabled: value)

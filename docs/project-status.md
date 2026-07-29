@@ -20,7 +20,7 @@
 | Issue 01 真实设备验收 | 待人工 | 键鼠覆盖、权限、锁屏/睡眠、菜单栏刷新、能耗 |
 | SessionEngine | 已实现，待人工验收 | 注入时间的纯状态机、手动 Start/Stop、倒计时和菜单栏接入；Issue 02 |
 | 自动启动与 Activation Window | 已实现，待人工验收 | Activity qualification、自动启动、重置、设置变更和 auto-start 开关；Issue 03 |
-| Away Grace | 未开始 | Issue 04 |
+| Away Grace | 已实现，待人工验收 | Issue 04 |
 | 设置与本地持久化 | 未开始 | Issue 06 |
 | 结束通知 | 未开始 | Issue 07 |
 | 异常恢复 | 未开始 | Issue 08 |
@@ -85,7 +85,7 @@ Issue 08 异常恢复与 exactly-once
 
 - Issue 02：已建立注入时间的纯 `SessionEngine`，支持手动 Start/Stop、40 分钟倒计时、一次性 completed/cancelled outcome；菜单栏已接入状态、倒计时、Settings 和 Quit。仍需在目标 Mac 上完成人工菜单栏验收。
 - Issue 03：已接入 Activity qualification，支持默认 1 分钟 Activation Window、活动中断重置、精确 deadline 自动启动、设置变更重启、UserDefaults 持久化和 auto-start 开关；菜单栏 Settings 已提供对应控件。
-- Issue 04：实现 Away Grace、原 deadline、输入返回、锁屏/睡眠边界和 completed-vs-away 判定。
+- Issue 04：已实现 Away Grace、原 deadline、输入返回、锁屏/睡眠边界和 completed-vs-away 判定；新增 Away Grace Period Settings 控件和 6 个边界/生命周期行为测试，仍需目标 Mac 上人工验收。
 - Issue 05：在 Issue 03 中已加入完成/取消后的 suppression 与 Activity break re-arm 基础；待 Issue 04 的 away-ended 生命周期接入后补齐并验收。
 - Issue 06：实现 Settings、范围校验、UserDefaults 持久化、launch at login，以及运行中 Session 的 setting snapshot。
 - Issue 07：实现本地完成/离开提醒、显式通知权限、permission denied 容错；不加入 HUD。
