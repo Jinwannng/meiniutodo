@@ -273,6 +273,52 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertNil(update.outcome)
     }
 
+    func testChangingDurationDuringSessionAppliesToTheNextSessionOnly() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(duration: 120)
+        )
+        _ = engine.handle(.start(at: start))
+
+        _ = engine.handle(
+            .settingsChanged(
+                configuration: SessionConfiguration(duration: 300),
+                at: start.addingTimeInterval(10)
+            )
+        )
+        let currentSession = engine.handle(
+            .advance(to: start.addingTimeInterval(20))
+        )
+        _ = engine.handle(.stop(at: start.addingTimeInterval(21)))
+        let nextSession = engine.handle(
+            .start(at: start.addingTimeInterval(30))
+        )
+
+        XCTAssertEqual(currentSession.remaining, 100)
+        XCTAssertEqual(nextSession.remaining, 300)
+    }
+
+    func testHidingCountdownDoesNotChangeActiveSessionBehavior() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(duration: 120)
+        )
+        _ = engine.handle(.start(at: start))
+
+        var hiddenCountdownConfiguration = engine.configuration
+        hiddenCountdownConfiguration.showsRemainingTime = false
+        let update = engine.handle(
+            .settingsChanged(
+                configuration: hiddenCountdownConfiguration,
+                at: start.addingTimeInterval(20)
+            )
+        )
+
+        XCTAssertEqual(update.state, .running)
+        XCTAssertEqual(update.remaining, 100)
+        XCTAssertNil(update.outcome)
+    }
+
     func testFirstActiveObservationBeginsQualification() {
         let now = Date(timeIntervalSince1970: 100)
         var engine = SessionEngine(

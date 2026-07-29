@@ -18,6 +18,7 @@ final class SessionModel: ObservableObject {
         self.settingsStore = settingsStore
         let configuration = settingsStore.load()
         self.configuration = configuration
+        settingsStore.save(configuration)
 
         var engine = SessionEngine(configuration: configuration)
         self.update = engine.handle(.advance(to: Date()))
@@ -63,7 +64,8 @@ final class SessionModel: ObservableObject {
     }
 
     var menuBarTitle: String {
-        guard let remaining = update.remaining else {
+        guard configuration.showsRemainingTime,
+              let remaining = update.remaining else {
             return "MeiniuTodo"
         }
         return "Session " + Self.format(remaining: remaining)
@@ -116,23 +118,10 @@ final class SessionModel: ObservableObject {
         )
     }
 
-    func updateSettings(
-        activationWindow: TimeInterval? = nil,
-        awayGracePeriod: TimeInterval? = nil,
-        autoStartEnabled: Bool? = nil
-    ) {
-        var newConfiguration = configuration
-        if let activationWindow {
-            newConfiguration.activationWindow = activationWindow
-        }
-        if let awayGracePeriod {
-            newConfiguration.awayGracePeriod = awayGracePeriod
-        }
-        if let autoStartEnabled {
-            newConfiguration.autoStartEnabled = autoStartEnabled
-        }
+    func updateSettings(_ configuration: SessionConfiguration) {
+        let newConfiguration = configuration.validated()
 
-        configuration = newConfiguration
+        self.configuration = newConfiguration
         settingsStore.save(newConfiguration)
         apply(
             engine.handle(

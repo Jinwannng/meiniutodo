@@ -1,96 +1,201 @@
-import AppKit
 import MeiniuTodoCore
 import SwiftUI
 
-struct SettingsMenuButton: View {
-    @Environment(\.openSettings) private var openSettings
+enum MenuBarPanelTab: String, CaseIterable, Identifiable {
+    case timing
+    case settings
+    case activity
 
-    var body: some View {
-        Button("Settings") {
-            NSApplication.shared.activate(ignoringOtherApps: true)
-            openSettings()
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .timing: return "Timing"
+        case .settings: return "Settings"
+        case .activity: return "Activity"
         }
     }
 }
 
-struct SessionSettingsView: View {
+struct SessionSettingsTabsView: View {
     @ObservedObject var sessionModel: SessionModel
+    @ObservedObject var activityModel: ActivityModel
+    @ObservedObject var launchAtLoginModel: LaunchAtLoginModel
 
-    @AppStorage(SessionSettingsKey.activationWindow)
-    private var activationWindow: Double = SessionConfiguration.default.activationWindow
-
-    @AppStorage(SessionSettingsKey.awayGracePeriod)
-    private var awayGracePeriod: Double = SessionConfiguration.default.awayGracePeriod
-
-    @AppStorage(SessionSettingsKey.autoStartEnabled)
-    private var autoStartEnabled: Bool = SessionConfiguration.default.autoStartEnabled
+    @Binding var selectedTab: MenuBarPanelTab
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Automatic Start")
-                .font(.title2)
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Panel", selection: $selectedTab) {
+                ForEach(MenuBarPanelTab.allCases) { tab in
+                    Text(tab.title).tag(tab)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
 
-            Toggle("Start Sessions automatically", isOn: $autoStartEnabled)
+            GroupBox {
+                Group {
+                    switch selectedTab {
+                    case .timing:
+                        timingSettings
+                    case .settings:
+                        generalSettings
+                    case .activity:
+                        activityStatus
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(4)
+            }
+            .frame(height: 158)
+        }
+    }
 
-            HStack(spacing: 12) {
-                Text("Activation Window")
-
-                Spacer(minLength: 16)
-
-                Stepper(
-                    "",
-                    value: $activationWindow,
-                    in: 10...1_800,
-                    step: 10
-                )
-                .labelsHidden()
-                .accessibilityLabel("Activation Window")
+    private var timingSettings: some View {
+        VStack(spacing: 10) {
+            durationRow(
+                title: "Session Duration",
+                value: sessionModel.configuration.duration,
+                range: SessionSettingRange.duration,
+                step: 60
+            ) { value in
+                updateConfiguration { $0.duration = value }
             }
 
-            Text("Current value: " + Self.format(seconds: activationWindow))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-
-            HStack(spacing: 12) {
-                Text("Away Grace Period")
-
-                Spacer(minLength: 16)
-
-                Stepper(
-                    "",
-                    value: $awayGracePeriod,
-                    in: 10...1_800,
-                    step: 10
-                )
-                .labelsHidden()
-                .accessibilityLabel("Away Grace Period")
+            durationRow(
+                title: "Activation Window",
+                value: sessionModel.configuration.activationWindow,
+                range: SessionSettingRange.activationWindow,
+                step: 10
+            ) { value in
+                updateConfiguration { $0.activationWindow = value }
             }
 
-            Text("Current value: " + Self.format(seconds: awayGracePeriod))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+            durationRow(
+                title: "Away Grace Period",
+                value: sessionModel.configuration.awayGracePeriod,
+                range: SessionSettingRange.awayGracePeriod,
+                step: 10
+            ) { value in
+                updateConfiguration { $0.awayGracePeriod = value }
+            }
 
-            Divider()
+            Spacer(minLength: 0)
+        }
+    }
 
-            Text("Automatic start stays quiet while the window is qualifying.")
-                .font(.caption)
+    private var generalSettings: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(
+                "Start Sessions automatically",
+                isOn: boolBinding(\.autoStartEnabled)
+            )
+
+            Toggle(
+                "Show remaining time in menu bar",
+                isOn: boolBinding(\.showsRemainingTime)
+            )
+
+            Toggle(
+                "Enable end reminders",
+                isOn: boolBinding(\.endRemindersEnabled)
+            )
+            .help("Notification permission is requested only after reminders are enabled.")
+
+            Toggle(
+                "Launch at login",
+                isOn: Binding(
+                    get: { launchAtLoginModel.isEnabled },
+                    set: { launchAtLoginModel.setEnabled($0) }
+                )
+            )
+
+            if let message = launchAtLoginModel.errorDescription
+                ?? launchAtLoginModel.statusDescription {
+                Text(message)
+                    .font(.caption2)
+                    .foregroundStyle(
+                        launchAtLoginModel.errorDescription == nil
+                            ? Color.secondary
+                            : Color.red
+                    )
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .toggleStyle(.checkbox)
+    }
+
+    private var activityStatus: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(
+                activityModel.statusTitle,
+                systemImage: activityModel.statusSymbol
+            )
+            .font(.headline)
+
+            Text(activityModel.inputAgeDescription)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let lifecycleDescription = activityModel.lifecycleDescription {
+                Text(lifecycleDescription)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
         }
-        .padding(20)
-        .frame(width: 360, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
-        .onChange(of: activationWindow) { _, value in
-            sessionModel.updateSettings(activationWindow: value)
+    }
+
+    private func durationRow(
+        title: String,
+        value: TimeInterval,
+        range: ClosedRange<TimeInterval>,
+        step: TimeInterval,
+        onChange: @escaping (TimeInterval) -> Void
+    ) -> some View {
+        Stepper(
+            value: Binding(
+                get: { value },
+                set: onChange
+            ),
+            in: range,
+            step: step
+        ) {
+            HStack(spacing: 10) {
+                Text(title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(Self.format(seconds: value))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
         }
-        .onChange(of: awayGracePeriod) { _, value in
-            sessionModel.updateSettings(awayGracePeriod: value)
-        }
-        .onChange(of: autoStartEnabled) { _, value in
-            sessionModel.updateSettings(autoStartEnabled: value)
-        }
+        .accessibilityLabel(title)
+        .accessibilityValue(Self.format(seconds: value))
+    }
+
+    private func boolBinding(
+        _ keyPath: WritableKeyPath<SessionConfiguration, Bool>
+    ) -> Binding<Bool> {
+        Binding(
+            get: { sessionModel.configuration[keyPath: keyPath] },
+            set: { value in
+                updateConfiguration { $0[keyPath: keyPath] = value }
+            }
+        )
+    }
+
+    private func updateConfiguration(
+        _ mutation: (inout SessionConfiguration) -> Void
+    ) {
+        var configuration = sessionModel.configuration
+        mutation(&configuration)
+        sessionModel.updateSettings(configuration)
     }
 
     private static func format(seconds: Double) -> String {
@@ -99,9 +204,32 @@ struct SessionSettingsView: View {
         let remainingSeconds = totalSeconds % 60
 
         if remainingSeconds == 0 {
-            return String(minutes) + " minute" + (minutes == 1 ? "" : "s")
+            return "\(minutes) min"
         }
 
-        return String(totalSeconds) + " seconds"
+        return "\(totalSeconds) sec"
+    }
+}
+
+struct SessionSettingsView: View {
+    @ObservedObject var sessionModel: SessionModel
+    @ObservedObject var activityModel: ActivityModel
+
+    @StateObject private var launchAtLoginModel = LaunchAtLoginModel()
+    @State private var selectedTab = MenuBarPanelTab.timing
+
+    var body: some View {
+        SessionSettingsTabsView(
+            sessionModel: sessionModel,
+            activityModel: activityModel,
+            launchAtLoginModel: launchAtLoginModel,
+            selectedTab: $selectedTab
+        )
+        .padding(16)
+        .frame(width: 360)
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear {
+            launchAtLoginModel.refresh()
+        }
     }
 }

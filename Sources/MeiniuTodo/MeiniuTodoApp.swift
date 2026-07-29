@@ -43,6 +43,76 @@ private struct MenuBarActionButtonBody: View {
     }
 }
 
+struct MenuBarPanelView: View {
+    @ObservedObject var sessionModel: SessionModel
+    @ObservedObject var activityModel: ActivityModel
+    @ObservedObject var panelModel: MenuBarPanelModel
+
+    @StateObject private var launchAtLoginModel = LaunchAtLoginModel()
+    @State private var primaryButtonHovered = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                if sessionModel.isRunning {
+                    sessionModel.stop()
+                } else {
+                    sessionModel.start()
+                }
+            } label: {
+                Text(primaryButtonTitle)
+                    .font(.body.monospacedDigit())
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .onHover { primaryButtonHovered = $0 }
+
+            SessionSettingsTabsView(
+                sessionModel: sessionModel,
+                activityModel: activityModel,
+                launchAtLoginModel: launchAtLoginModel,
+                selectedTab: $panelModel.selectedTab
+            )
+
+            if let lastOutcome = sessionModel.lastOutcome {
+                Text("Last Session: \(lastOutcome.title)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Button {
+                NSApplication.shared.terminate(nil)
+            } label: {
+                HStack {
+                    Text("Quit")
+                    Spacer()
+                    Text("⌘ Q")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(MenuBarActionButtonStyle())
+            .keyboardShortcut("q")
+        }
+        .padding(12)
+        .frame(width: 300, alignment: .leading)
+        .onAppear {
+            launchAtLoginModel.refresh()
+        }
+    }
+
+    private var primaryButtonTitle: String {
+        if sessionModel.isRunning {
+            if primaryButtonHovered {
+                return "Stop Session"
+            }
+            return sessionModel.remainingDescription ?? sessionModel.stateTitle
+        }
+
+        return "Start Session"
+    }
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -53,96 +123,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct MeiniuTodoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var activityModel = ActivityModel()
-    @StateObject private var sessionModel = SessionModel()
+    @StateObject private var activityModel: ActivityModel
+    @StateObject private var sessionModel: SessionModel
+    @StateObject private var statusItemController: StatusItemController
 
     init() {
         let sessionModel = SessionModel()
+        let activityModel = ActivityModel { observation in
+            sessionModel.receive(observation)
+        }
+
         _sessionModel = StateObject(wrappedValue: sessionModel)
-        _activityModel = StateObject(
-            wrappedValue: ActivityModel { observation in
-                sessionModel.receive(observation)
-            }
+        _activityModel = StateObject(wrappedValue: activityModel)
+        _statusItemController = StateObject(
+            wrappedValue: StatusItemController(
+                sessionModel: sessionModel,
+                activityModel: activityModel
+            )
         )
     }
 
     var body: some Scene {
-        MenuBarExtra {
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("MeiniuTodo")
-                        .font(.headline)
-
-                    Label(
-                        sessionModel.stateTitle,
-                        systemImage: sessionModel.stateSymbol
-                    )
-
-                    if let remainingDescription = sessionModel.remainingDescription {
-                        Text("Remaining: " + remainingDescription)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if let lastOutcome = sessionModel.lastOutcome {
-                        Text("Last Session: \(lastOutcome.title)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Divider()
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(
-                        activityModel.statusTitle,
-                        systemImage: activityModel.statusSymbol
-                    )
-
-                    Text(activityModel.inputAgeDescription)
-                        .font(.caption)
-
-                    if let lifecycleDescription = activityModel.lifecycleDescription {
-                        Text(lifecycleDescription)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Divider()
-
-                VStack(alignment: .leading, spacing: 2) {
-                    if sessionModel.isRunning {
-                        Button("Stop") {
-                            sessionModel.stop()
-                        }
-                    } else {
-                        Button("Start") {
-                            sessionModel.start()
-                        }
-                    }
-
-                    SettingsMenuButton()
-
-                    Button("Quit") {
-                        NSApplication.shared.terminate(nil)
-                    }
-                }
-                .buttonStyle(MenuBarActionButtonStyle())
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(16)
-            .frame(width: 280, alignment: .leading)
-        } label: {
-            Label(sessionModel.menuBarTitle, systemImage: sessionModel.stateSymbol)
-                .accessibilityLabel(sessionModel.stateTitle)
-        }
-        .menuBarExtraStyle(.window)
-
         Settings {
-            SessionSettingsView(sessionModel: sessionModel)
+            SessionSettingsView(
+                sessionModel: sessionModel,
+                activityModel: activityModel
+            )
         }
-        .defaultSize(width: 360, height: 340)
+        .defaultSize(width: 360, height: 240)
         .windowResizability(.contentSize)
     }
 }

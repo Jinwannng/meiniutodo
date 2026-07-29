@@ -18,17 +18,23 @@ public struct SessionConfiguration: Equatable, Sendable {
     public var awayGracePeriod: TimeInterval
     public var activationWindow: TimeInterval
     public var autoStartEnabled: Bool
+    public var showsRemainingTime: Bool
+    public var endRemindersEnabled: Bool
 
     public init(
         duration: TimeInterval = 40 * 60,
         awayGracePeriod: TimeInterval = 60,
         activationWindow: TimeInterval = 60,
-        autoStartEnabled: Bool = true
+        autoStartEnabled: Bool = true,
+        showsRemainingTime: Bool = true,
+        endRemindersEnabled: Bool = false
     ) {
         self.duration = duration
         self.awayGracePeriod = awayGracePeriod
         self.activationWindow = activationWindow
         self.autoStartEnabled = autoStartEnabled
+        self.showsRemainingTime = showsRemainingTime
+        self.endRemindersEnabled = endRemindersEnabled
     }
 
     public static let `default` = Self()
