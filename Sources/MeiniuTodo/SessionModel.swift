@@ -9,13 +9,14 @@ final class SessionModel: ObservableObject {
     @Published private(set) var configuration: SessionConfiguration
     @Published private(set) var reminderStatusDescription: String?
 
-    private var engine: SessionEngine
+    private var runtime: SessionRuntime
     private let settingsStore: UserDefaultsSessionSettingsStore
     private let reminderCoordinator: SessionReminderCoordinator
     private var timer: Timer?
 
     init(
         settingsStore: UserDefaultsSessionSettingsStore = .init(),
+        sessionStore: UserDefaultsSessionStore = .init(),
         reminderCoordinator: SessionReminderCoordinator = .init(
             client: UserNotificationReminderClient()
         )
@@ -27,9 +28,14 @@ final class SessionModel: ObservableObject {
         self.reminderStatusDescription = nil
         settingsStore.save(configuration)
 
-        var engine = SessionEngine(configuration: configuration)
-        self.update = engine.handle(.advance(to: Date()))
-        self.engine = engine
+        let runtime = SessionRuntime(
+            configuration: configuration,
+            store: sessionStore,
+            now: Date()
+        )
+        self.update = runtime.update
+        self.lastOutcome = runtime.update.outcome
+        self.runtime = runtime
 
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
@@ -38,6 +44,16 @@ final class SessionModel: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+
+        if let outcome = update.outcome {
+            let remindersEnabled = configuration.endRemindersEnabled
+            Task {
+                await reminderCoordinator.handle(
+                    outcome: outcome,
+                    enabled: remindersEnabled
+                )
+            }
+        }
     }
 
     deinit {
@@ -89,11 +105,15 @@ final class SessionModel: ObservableObject {
 
     func start() {
         lastOutcome = nil
-        apply(engine.handle(.start(at: Date())))
+        apply(runtime.handle(.start(at: Date())))
     }
 
     func stop() {
-        apply(engine.handle(.stop(at: Date())))
+        apply(runtime.handle(.stop(at: Date())))
+    }
+
+    func prepareForExplicitQuit() {
+        apply(runtime.cancelForExplicitQuit(at: Date()))
     }
 
     func receive(_ observation: ActivityObservation) {
@@ -102,12 +122,12 @@ final class SessionModel: ObservableObject {
             case .systemWillSleep,
                  .screensDidSleep,
                  .sessionDidResignActive:
-                apply(engine.handle(.systemAway(at: observation.observedAt)))
+                apply(runtime.handle(.systemAway(at: observation.observedAt)))
             case .systemDidWake,
                  .screensDidWake,
                  .sessionDidBecomeActive:
                 apply(
-                    engine.handle(
+                    runtime.handle(
                         .systemAvailable(
                             isActive: observation.isActive,
                             at: observation.observedAt
@@ -119,7 +139,7 @@ final class SessionModel: ObservableObject {
         }
 
         apply(
-            engine.handle(
+            runtime.handle(
                 .activity(isActive: observation.isActive, at: observation.observedAt)
             )
         )
@@ -131,7 +151,7 @@ final class SessionModel: ObservableObject {
         self.configuration = newConfiguration
         settingsStore.save(newConfiguration)
         apply(
-            engine.handle(
+            runtime.handle(
                 .settingsChanged(configuration: newConfiguration, at: Date())
             )
         )
@@ -156,7 +176,7 @@ final class SessionModel: ObservableObject {
     }
 
     private func refresh() {
-        apply(engine.handle(.advance(to: Date())))
+        apply(runtime.handle(.advance(to: Date())))
     }
 
     private func apply(_ update: SessionUpdate) {

@@ -115,8 +115,17 @@ struct MenuBarPanelView: View {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    var prepareForExplicitQuit: (() -> Void)?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
+    }
+
+    func applicationShouldTerminate(
+        _ sender: NSApplication
+    ) -> NSApplication.TerminateReply {
+        prepareForExplicitQuit?()
+        return .terminateNow
     }
 }
 
@@ -141,6 +150,9 @@ struct MeiniuTodoApp: App {
                 activityModel: activityModel
             )
         )
+        appDelegate.prepareForExplicitQuit = {
+            sessionModel.prepareForExplicitQuit()
+        }
     }
 
     var body: some Scene {

@@ -1,6 +1,6 @@
 import Foundation
 
-public enum SessionState: String, Equatable, Sendable {
+public enum SessionState: String, Codable, Equatable, Sendable {
     case waiting
     case qualifying
     case running
@@ -40,6 +40,11 @@ public struct SessionConfiguration: Equatable, Sendable {
     public static let `default` = Self()
 }
 
+public enum SessionStartMode: String, Codable, Equatable, Sendable {
+    case manual
+    case automatic
+}
+
 public enum SessionCommand: Equatable, Sendable {
     case start(at: Date)
     case advance(to: Date)
@@ -77,6 +82,10 @@ public struct SessionEngine: Sendable {
     private var activityIsActive = false
     private var autoStartSuppressed = false
     private var lastActiveAt: Date?
+    private var activeSessionID: UUID?
+    private var activeSessionStartedAt: Date?
+    private var activeSessionStartMode: SessionStartMode?
+    private var activeSessionDuration: TimeInterval?
 
     public init(configuration: SessionConfiguration = .default) {
         self.configuration = configuration
@@ -87,13 +96,40 @@ public struct SessionEngine: Sendable {
         self.activeAwayGracePeriod = nil
     }
 
+    init(
+        configuration: SessionConfiguration,
+        autoStartSuppressed: Bool
+    ) {
+        self.init(configuration: configuration)
+        self.autoStartSuppressed = autoStartSuppressed
+    }
+
+    init(
+        configuration: SessionConfiguration,
+        restoring snapshot: ActiveSessionSnapshot
+    ) {
+        self.configuration = configuration
+        self.state = snapshot.state
+        self.deadline = snapshot.deadline
+        self.qualificationDeadline = nil
+        self.awayDeadline = snapshot.awayDeadline
+        self.activeAwayGracePeriod = snapshot.awayGracePeriod
+        self.activityIsActive = snapshot.activityIsActive
+        self.autoStartSuppressed = false
+        self.lastActiveAt = snapshot.mostRecentActivityAt
+        self.activeSessionID = snapshot.id
+        self.activeSessionStartedAt = snapshot.startedAt
+        self.activeSessionStartMode = snapshot.startMode
+        self.activeSessionDuration = snapshot.duration
+    }
+
     public mutating func handle(_ command: SessionCommand) -> SessionUpdate {
         switch command {
         case .start(let now):
             if state == .running || state == .awayGrace {
                 return handle(.advance(to: now))
             }
-            return beginSession(at: now, observedAt: now)
+            return beginSession(at: now, observedAt: now, mode: .manual)
 
         case .advance(let now):
             if state == .qualifying {
@@ -104,7 +140,8 @@ public struct SessionEngine: Sendable {
                 guard now < qualificationDeadline else {
                     return beginSession(
                         at: qualificationDeadline,
-                        observedAt: now
+                        observedAt: now,
+                        mode: .automatic
                     )
                 }
 
@@ -181,7 +218,8 @@ public struct SessionEngine: Sendable {
                    now >= qualificationDeadline {
                     return beginSession(
                         at: qualificationDeadline,
-                        observedAt: now
+                        observedAt: now,
+                        mode: .automatic
                     )
                 }
 
@@ -283,7 +321,8 @@ public struct SessionEngine: Sendable {
 
     private mutating func beginSession(
         at start: Date,
-        observedAt now: Date
+        observedAt now: Date,
+        mode: SessionStartMode
     ) -> SessionUpdate {
         autoStartSuppressed = false
         qualificationDeadline = nil
@@ -291,6 +330,10 @@ public struct SessionEngine: Sendable {
         awayDeadline = nil
         activeAwayGracePeriod = configuration.awayGracePeriod
         lastActiveAt = now
+        activeSessionID = UUID()
+        activeSessionStartedAt = start
+        activeSessionStartMode = mode
+        activeSessionDuration = configuration.duration
         state = .running
         return update(at: now)
     }
@@ -318,9 +361,42 @@ public struct SessionEngine: Sendable {
         qualificationDeadline = nil
         awayDeadline = nil
         activeAwayGracePeriod = nil
+        activeSessionID = nil
+        activeSessionStartedAt = nil
+        activeSessionStartMode = nil
+        activeSessionDuration = nil
         state = .waiting
         autoStartSuppressed = activityIsActive
         return update(at: now, outcome: outcome)
+    }
+
+    var recoverySnapshot: ActiveSessionSnapshot? {
+        guard state == .running || state == .awayGrace,
+              let id = activeSessionID,
+              let startedAt = activeSessionStartedAt,
+              let deadline,
+              let startMode = activeSessionStartMode,
+              let duration = activeSessionDuration,
+              let awayGracePeriod = activeAwayGracePeriod else {
+            return nil
+        }
+
+        return ActiveSessionSnapshot(
+            id: id,
+            startedAt: startedAt,
+            deadline: deadline,
+            mostRecentActivityAt: lastActiveAt,
+            startMode: startMode,
+            state: state,
+            awayDeadline: awayDeadline,
+            duration: duration,
+            awayGracePeriod: awayGracePeriod,
+            activityIsActive: activityIsActive
+        )
+    }
+
+    var isAutoStartSuppressed: Bool {
+        autoStartSuppressed
     }
 
     private func update(at now: Date, outcome: SessionOutcome? = nil) -> SessionUpdate {
