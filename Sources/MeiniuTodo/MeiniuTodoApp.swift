@@ -82,5 +82,7 @@ struct MeiniuTodoApp: App {
         Settings {
             SessionSettingsView(sessionModel: sessionModel)
         }
+        .defaultSize(width: 360, height: 220)
+        .windowResizability(.contentSize)
     }
 }
