@@ -2,6 +2,47 @@ import AppKit
 import MeiniuTodoCore
 import SwiftUI
 
+private struct MenuBarActionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        MenuBarActionButtonBody(configuration: configuration)
+    }
+}
+
+private struct MenuBarActionButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+
+    @State private var isHovering = false
+
+    var body: some View {
+        configuration.label
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+            .background {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(backgroundColor)
+            }
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .animation(.easeOut(duration: 0.12), value: isHovering)
+            .onHover { isHovering = $0 }
+    }
+
+    private var backgroundColor: Color {
+        if configuration.isPressed {
+            return Color.accentColor.opacity(0.28)
+        }
+
+        if isHovering {
+            return Color.primary.opacity(0.09)
+        }
+
+        return .clear
+    }
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -87,7 +128,7 @@ struct MeiniuTodoApp: App {
                         NSApplication.shared.terminate(nil)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MenuBarActionButtonStyle())
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(16)
