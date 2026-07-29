@@ -143,21 +143,13 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         menu.addItem(stateItem)
         menu.addItem(.separator())
 
-        let sessionAction = NSMenuItem(
-            title: sessionModel.isRunning ? "Stop" : "Start",
-            action: #selector(toggleSession),
+        let aboutItem = NSMenuItem(
+            title: "About MeiniuTodo",
+            action: #selector(showAbout),
             keyEquivalent: ""
         )
-        sessionAction.target = self
-        menu.addItem(sessionAction)
-
-        let settingsItem = NSMenuItem(
-            title: "Settings",
-            action: #selector(showSettingsFromMenu),
-            keyEquivalent: ""
-        )
-        settingsItem.target = self
-        menu.addItem(settingsItem)
+        aboutItem.target = self
+        menu.addItem(aboutItem)
 
         menu.addItem(.separator())
 
@@ -173,24 +165,9 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     }
 
     @objc
-    private func toggleSession() {
-        if sessionModel.isRunning {
-            sessionModel.stop()
-        } else {
-            sessionModel.start()
-        }
-    }
-
-    @objc
-    private func showSettingsFromMenu() {
-        showSettings()
-    }
-
-    private func showSettings() {
-        panelModel.selectedTab = .settings
-        if !popover.isShown {
-            togglePopover()
-        }
+    private func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(nil)
     }
 
     @objc

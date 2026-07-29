@@ -33,6 +33,7 @@ struct SessionSettingsTabsView: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
+            .frame(maxWidth: .infinity)
 
             GroupBox {
                 Group {
@@ -48,8 +49,9 @@ struct SessionSettingsTabsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(4)
             }
-            .frame(height: 158)
+            .frame(height: 174)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var timingSettings: some View {
@@ -80,6 +82,11 @@ struct SessionSettingsTabsView: View {
             ) { value in
                 updateConfiguration { $0.awayGracePeriod = value }
             }
+
+            panelNote(
+                "Activity for the Activation Window starts a Session. "
+                    + "Return within Away Grace to keep it; otherwise it ends as Away."
+            )
 
             Spacer(minLength: 0)
         }
@@ -157,8 +164,22 @@ struct SessionSettingsTabsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            panelNote(
+                "Activity means recent keyboard, mouse, or scroll input. "
+                    + "Only elapsed time is checked; input content is never recorded."
+            )
+
             Spacer(minLength: 0)
         }
+    }
+
+    private func panelNote(_ text: String) -> some View {
+        Text(text)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel("How MeiniuTodo works")
+            .accessibilityValue(text)
     }
 
     private func durationRow(
