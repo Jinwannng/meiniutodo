@@ -1,10 +1,16 @@
 import ServiceManagement
 import SwiftUI
 
+enum LaunchAtLoginStatusMessage {
+    case approvalRequired
+    case itemUnavailable
+    case statusUnavailable
+}
+
 @MainActor
 final class LaunchAtLoginModel: ObservableObject {
     @Published private(set) var isEnabled = false
-    @Published private(set) var statusDescription: String?
+    @Published private(set) var statusMessage: LaunchAtLoginStatusMessage?
     @Published private(set) var errorDescription: String?
 
     private let service: SMAppService
@@ -36,19 +42,19 @@ final class LaunchAtLoginModel: ObservableObject {
         switch service.status {
         case .enabled:
             isEnabled = true
-            statusDescription = nil
+            statusMessage = nil
         case .requiresApproval:
             isEnabled = true
-            statusDescription = "Approval is required in System Settings."
+            statusMessage = .approvalRequired
         case .notRegistered:
             isEnabled = false
-            statusDescription = nil
+            statusMessage = nil
         case .notFound:
             isEnabled = false
-            statusDescription = "The login item is unavailable for this app bundle."
+            statusMessage = .itemUnavailable
         @unknown default:
             isEnabled = false
-            statusDescription = "The login item status is unavailable."
+            statusMessage = .statusUnavailable
         }
     }
 }

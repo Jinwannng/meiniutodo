@@ -1,0 +1,30 @@
+import XCTest
+@testable import MeiniuTodoCore
+
+final class AppLocalizationTests: XCTestCase {
+    func testLanguageStoreDefaultsToEnglishAndPersistsSimplifiedChinese() {
+        let suiteName = "AppLocalizationTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = UserDefaultsAppLanguageStore(defaults: defaults)
+
+        XCTAssertEqual(store.load(), .english)
+
+        store.save(.simplifiedChinese)
+
+        XCTAssertEqual(store.load(), .simplifiedChinese)
+    }
+
+    func testSimplifiedChineseCoversStateDynamicTextAndReminderCopy() {
+        let text = AppLocalization(language: .simplifiedChinese)
+
+        XCTAssertEqual(text[.startSession], "开始专注")
+        XCTAssertEqual(text.sessionState(.awayGrace), "离开宽限")
+        XCTAssertEqual(text.duration(60), "1 分钟")
+        XCTAssertEqual(text.inputAge(0.5), "距上次有效输入：不到 1 秒")
+
+        let reminder = text.reminder(.away)
+        XCTAssertEqual(reminder.title, "专注因离开而结束")
+        XCTAssertEqual(reminder.body, "你未在离开宽限期内返回。")
+    }
+}

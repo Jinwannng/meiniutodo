@@ -6,6 +6,7 @@ struct MenuBarPanelView: View {
     @ObservedObject var sessionModel: SessionModel
     @ObservedObject var activityModel: ActivityModel
     @ObservedObject var panelModel: MenuBarPanelModel
+    @ObservedObject var languageModel: AppLanguageModel
 
     @StateObject private var launchAtLoginModel = LaunchAtLoginModel()
     @State private var primaryButtonHovered = false
@@ -31,11 +32,12 @@ struct MenuBarPanelView: View {
                 sessionModel: sessionModel,
                 activityModel: activityModel,
                 launchAtLoginModel: launchAtLoginModel,
+                languageModel: languageModel,
                 selectedTab: $panelModel.selectedTab
             )
 
             if let lastOutcome = sessionModel.lastOutcome {
-                Text("Last Session: \(lastOutcome.title)")
+                Text(languageModel.text.lastSession(lastOutcome))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -50,12 +52,13 @@ struct MenuBarPanelView: View {
     private var primaryButtonTitle: String {
         if sessionModel.isRunning {
             if primaryButtonHovered {
-                return "Stop Session"
+                return languageModel.text[.stopSession]
             }
-            return sessionModel.remainingDescription ?? sessionModel.stateTitle
+            return sessionModel.remainingDescription
+                ?? languageModel.text.sessionState(sessionModel.update.state)
         }
 
-        return "Start Session"
+        return languageModel.text[.startSession]
     }
 }
 
@@ -80,20 +83,24 @@ struct MeiniuTodoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var activityModel: ActivityModel
     @StateObject private var sessionModel: SessionModel
+    @StateObject private var languageModel: AppLanguageModel
     @StateObject private var statusItemController: StatusItemController
 
     init() {
         let sessionModel = SessionModel()
+        let languageModel = AppLanguageModel()
         let activityModel = ActivityModel { observation in
             sessionModel.receive(observation)
         }
 
         _sessionModel = StateObject(wrappedValue: sessionModel)
         _activityModel = StateObject(wrappedValue: activityModel)
+        _languageModel = StateObject(wrappedValue: languageModel)
         _statusItemController = StateObject(
             wrappedValue: StatusItemController(
                 sessionModel: sessionModel,
-                activityModel: activityModel
+                activityModel: activityModel,
+                languageModel: languageModel
             )
         )
         appDelegate.prepareForExplicitQuit = {
@@ -105,7 +112,8 @@ struct MeiniuTodoApp: App {
         Settings {
             SessionSettingsView(
                 sessionModel: sessionModel,
-                activityModel: activityModel
+                activityModel: activityModel,
+                languageModel: languageModel
             )
         }
         .defaultSize(width: 360, height: 240)

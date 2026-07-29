@@ -35,15 +35,10 @@ struct UserNotificationReminderClient: SessionReminderClient, @unchecked Sendabl
 
     func deliver(_ reminder: SessionEndReminder) async {
         let content = UNMutableNotificationContent()
-
-        switch reminder {
-        case .completed:
-            content.title = "Session completed"
-            content.body = "Your Session has ended."
-        case .away:
-            content.title = "Session ended because you were away"
-            content.body = "The Away Grace Period elapsed before you returned."
-        }
+        let language = UserDefaultsAppLanguageStore().load()
+        let localizedReminder = AppLocalization(language: language).reminder(reminder)
+        content.title = localizedReminder.title
+        content.body = localizedReminder.body
 
         let request = UNNotificationRequest(
             identifier: UUID().uuidString,

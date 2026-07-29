@@ -2,12 +2,17 @@ import Foundation
 import MeiniuTodoCore
 import SwiftUI
 
+enum ReminderStatus {
+    case requestingPermission
+    case notificationsDisabled
+}
+
 @MainActor
 final class SessionModel: ObservableObject {
     @Published private(set) var update: SessionUpdate
     @Published private(set) var lastOutcome: SessionOutcome?
     @Published private(set) var configuration: SessionConfiguration
-    @Published private(set) var reminderStatusDescription: String?
+    @Published private(set) var reminderStatus: ReminderStatus?
 
     private var runtime: SessionRuntime
     private let settingsStore: UserDefaultsSessionSettingsStore
@@ -25,7 +30,7 @@ final class SessionModel: ObservableObject {
         self.reminderCoordinator = reminderCoordinator
         let configuration = settingsStore.load()
         self.configuration = configuration
-        self.reminderStatusDescription = nil
+        self.reminderStatus = nil
         settingsStore.save(configuration)
 
         let runtime = SessionRuntime(
@@ -60,19 +65,6 @@ final class SessionModel: ObservableObject {
         timer?.invalidate()
     }
 
-    var stateTitle: String {
-        switch update.state {
-        case .waiting:
-            return "Waiting"
-        case .qualifying:
-            return "Qualifying"
-        case .running:
-            return "Running"
-        case .awayGrace:
-            return "Away Grace"
-        }
-    }
-
     var stateSymbol: String {
         switch update.state {
         case .waiting:
@@ -84,14 +76,6 @@ final class SessionModel: ObservableObject {
         case .awayGrace:
             return "figure.walk"
         }
-    }
-
-    var menuBarTitle: String {
-        guard configuration.showsRemainingTime,
-              let remaining = update.remaining else {
-            return "MeiniuTodo"
-        }
-        return "Session " + Self.format(remaining: remaining)
     }
 
     var remainingDescription: String? {
@@ -159,19 +143,19 @@ final class SessionModel: ObservableObject {
 
     func setEndRemindersEnabled(_ enabled: Bool) {
         guard enabled else {
-            reminderStatusDescription = nil
+            reminderStatus = nil
             updateEndReminderSetting(false)
             return
         }
 
-        reminderStatusDescription = "Requesting notification permission…"
+        reminderStatus = .requestingPermission
         Task { [weak self] in
             guard let self else { return }
             let authorized = await reminderCoordinator.enable()
             updateEndReminderSetting(authorized)
-            reminderStatusDescription = authorized
+            reminderStatus = authorized
                 ? nil
-                : "Notifications are disabled in System Settings."
+                : .notificationsDisabled
         }
     }
 
@@ -207,18 +191,5 @@ final class SessionModel: ObservableObject {
         let minutes = totalSeconds / 60
         let seconds = totalSeconds % 60
         return String(format: "%02d:%02d", minutes, seconds)
-    }
-}
-
-extension SessionOutcome {
-    var title: String {
-        switch self {
-        case .completed:
-            return "Completed"
-        case .away:
-            return "Away"
-        case .cancelled:
-            return "Cancelled"
-        }
     }
 }

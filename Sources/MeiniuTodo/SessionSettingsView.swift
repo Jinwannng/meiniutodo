@@ -8,11 +8,11 @@ enum MenuBarPanelTab: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    var title: String {
+    func title(using text: AppLocalization) -> String {
         switch self {
-        case .timing: return "Timing"
-        case .settings: return "Settings"
-        case .activity: return "Activity"
+        case .timing: return text[.timing]
+        case .settings: return text[.settings]
+        case .activity: return text[.activity]
         }
     }
 }
@@ -21,14 +21,15 @@ struct SessionSettingsTabsView: View {
     @ObservedObject var sessionModel: SessionModel
     @ObservedObject var activityModel: ActivityModel
     @ObservedObject var launchAtLoginModel: LaunchAtLoginModel
+    @ObservedObject var languageModel: AppLanguageModel
 
     @Binding var selectedTab: MenuBarPanelTab
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Panel", selection: $selectedTab) {
+            Picker(languageModel.text[.panel], selection: $selectedTab) {
                 ForEach(MenuBarPanelTab.allCases) { tab in
-                    Text(tab.title).tag(tab)
+                    Text(tab.title(using: languageModel.text)).tag(tab)
                 }
             }
             .labelsHidden()
@@ -49,7 +50,7 @@ struct SessionSettingsTabsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(4)
             }
-            .frame(height: 174)
+            .frame(height: 196)
         }
         .frame(maxWidth: .infinity)
     }
@@ -57,7 +58,7 @@ struct SessionSettingsTabsView: View {
     private var timingSettings: some View {
         VStack(spacing: 10) {
             durationRow(
-                title: "Session Duration",
+                title: languageModel.text[.sessionDuration],
                 value: sessionModel.configuration.duration,
                 range: SessionSettingRange.duration,
                 step: 60
@@ -66,7 +67,7 @@ struct SessionSettingsTabsView: View {
             }
 
             durationRow(
-                title: "Activation Window",
+                title: languageModel.text[.activationWindow],
                 value: sessionModel.configuration.activationWindow,
                 range: SessionSettingRange.activationWindow,
                 step: 10
@@ -75,7 +76,7 @@ struct SessionSettingsTabsView: View {
             }
 
             durationRow(
-                title: "Away Grace Period",
+                title: languageModel.text[.awayGracePeriod],
                 value: sessionModel.configuration.awayGracePeriod,
                 range: SessionSettingRange.awayGracePeriod,
                 step: 10
@@ -83,10 +84,7 @@ struct SessionSettingsTabsView: View {
                 updateConfiguration { $0.awayGracePeriod = value }
             }
 
-            panelNote(
-                "Activity for the Activation Window starts a Session. "
-                    + "Return within Away Grace to keep it; otherwise it ends as Away."
-            )
+            panelNote(languageModel.text[.timingNote])
 
             Spacer(minLength: 0)
         }
@@ -95,41 +93,59 @@ struct SessionSettingsTabsView: View {
     private var generalSettings: some View {
         VStack(alignment: .leading, spacing: 8) {
             Toggle(
-                "Start Sessions automatically",
+                languageModel.text[.autoStart],
                 isOn: boolBinding(\.autoStartEnabled)
             )
 
             Toggle(
-                "Show remaining time in menu bar",
+                languageModel.text[.showRemainingTime],
                 isOn: boolBinding(\.showsRemainingTime)
             )
 
             Toggle(
-                "Enable end reminders",
+                languageModel.text[.enableEndReminders],
                 isOn: Binding(
                     get: { sessionModel.configuration.endRemindersEnabled },
                     set: { sessionModel.setEndRemindersEnabled($0) }
                 )
             )
-            .help("Notification permission is requested only after reminders are enabled.")
+            .help(languageModel.text[.reminderHelp])
 
-            if let reminderStatusDescription = sessionModel.reminderStatusDescription {
-                Text(reminderStatusDescription)
+            if let reminderStatus = sessionModel.reminderStatus {
+                Text(reminderStatusText(reminderStatus))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
+            HStack {
+                Text(languageModel.text[.language])
+                Spacer()
+                Picker(
+                    languageModel.text[.language],
+                    selection: Binding(
+                        get: { languageModel.language },
+                        set: { languageModel.select($0) }
+                    )
+                ) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.displayName).tag(language)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 120)
+            }
+
             Toggle(
-                "Launch at login",
+                languageModel.text[.launchAtLogin],
                 isOn: Binding(
                     get: { launchAtLoginModel.isEnabled },
                     set: { launchAtLoginModel.setEnabled($0) }
                 )
             )
 
-            if let message = launchAtLoginModel.errorDescription
-                ?? launchAtLoginModel.statusDescription {
+            if let message = launchAtLoginMessage {
                 Text(message)
                     .font(.caption2)
                     .foregroundStyle(
@@ -148,26 +164,29 @@ struct SessionSettingsTabsView: View {
     private var activityStatus: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(
-                activityModel.statusTitle,
+                languageModel.text.activityStatus(
+                    isActive: activityModel.observation.isActive
+                ),
                 systemImage: activityModel.statusSymbol
             )
             .font(.headline)
 
-            Text(activityModel.inputAgeDescription)
+            Text(
+                languageModel.text.inputAge(
+                    activityModel.observation.secondsSinceLastInput
+                )
+            )
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let lifecycleDescription = activityModel.lifecycleDescription {
-                Text(lifecycleDescription)
+            if let signal = activityModel.observation.systemSignal {
+                Text(languageModel.text.lifecycle(signal))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            panelNote(
-                "Activity means recent keyboard, mouse, or scroll input. "
-                    + "Only elapsed time is checked; input content is never recorded."
-            )
+            panelNote(languageModel.text[.activityPrivacyNote])
 
             Spacer(minLength: 0)
         }
@@ -178,8 +197,38 @@ struct SessionSettingsTabsView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel("How MeiniuTodo works")
+            .accessibilityLabel(languageModel.text[.howItWorks])
             .accessibilityValue(text)
+    }
+
+    private func reminderStatusText(_ status: ReminderStatus) -> String {
+        switch status {
+        case .requestingPermission:
+            return languageModel.text[.requestingNotificationPermission]
+        case .notificationsDisabled:
+            return languageModel.text[.notificationsDisabled]
+        }
+    }
+
+    private func launchStatusText(
+        _ message: LaunchAtLoginStatusMessage?
+    ) -> String? {
+        guard let message else { return nil }
+        switch message {
+        case .approvalRequired:
+            return languageModel.text[.loginApprovalRequired]
+        case .itemUnavailable:
+            return languageModel.text[.loginItemUnavailable]
+        case .statusUnavailable:
+            return languageModel.text[.loginItemStatusUnavailable]
+        }
+    }
+
+    private var launchAtLoginMessage: String? {
+        if launchAtLoginModel.errorDescription != nil {
+            return languageModel.text[.loginItemUpdateFailed]
+        }
+        return launchStatusText(launchAtLoginModel.statusMessage)
     }
 
     private func durationRow(
@@ -201,13 +250,13 @@ struct SessionSettingsTabsView: View {
                 Text(title)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(Self.format(seconds: value))
+                Text(languageModel.text.duration(value))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
         }
         .accessibilityLabel(title)
-        .accessibilityValue(Self.format(seconds: value))
+        .accessibilityValue(languageModel.text.duration(value))
     }
 
     private func boolBinding(
@@ -229,22 +278,12 @@ struct SessionSettingsTabsView: View {
         sessionModel.updateSettings(configuration)
     }
 
-    private static func format(seconds: Double) -> String {
-        let totalSeconds = max(0, Int(seconds.rounded()))
-        let minutes = totalSeconds / 60
-        let remainingSeconds = totalSeconds % 60
-
-        if remainingSeconds == 0 {
-            return "\(minutes) min"
-        }
-
-        return "\(totalSeconds) sec"
-    }
 }
 
 struct SessionSettingsView: View {
     @ObservedObject var sessionModel: SessionModel
     @ObservedObject var activityModel: ActivityModel
+    @ObservedObject var languageModel: AppLanguageModel
 
     @StateObject private var launchAtLoginModel = LaunchAtLoginModel()
     @State private var selectedTab = MenuBarPanelTab.timing
@@ -254,6 +293,7 @@ struct SessionSettingsView: View {
             sessionModel: sessionModel,
             activityModel: activityModel,
             launchAtLoginModel: launchAtLoginModel,
+            languageModel: languageModel,
             selectedTab: $selectedTab
         )
         .padding(16)
@@ -262,5 +302,6 @@ struct SessionSettingsView: View {
         .onAppear {
             launchAtLoginModel.refresh()
         }
+        .navigationTitle(languageModel.text[.settings])
     }
 }
