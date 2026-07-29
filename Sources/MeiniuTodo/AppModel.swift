@@ -26,6 +26,6 @@ final class ActivityModel: ObservableObject {
     }
 
     var statusSymbol: String {
-        observation.isActive ? "bolt.fill" : "circle"
+        observation.isActive ? "bolt.circle.fill" : "moon.zzz.fill"
     }
 }

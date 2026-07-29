@@ -65,19 +65,6 @@ final class SessionModel: ObservableObject {
         timer?.invalidate()
     }
 
-    var stateSymbol: String {
-        switch update.state {
-        case .waiting:
-            return "circle"
-        case .qualifying:
-            return "hourglass"
-        case .running:
-            return "timer"
-        case .awayGrace:
-            return "figure.walk"
-        }
-    }
-
     var remainingDescription: String? {
         guard let remaining = update.remaining else { return nil }
         return Self.format(remaining: remaining)

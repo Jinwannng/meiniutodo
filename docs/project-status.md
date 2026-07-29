@@ -1,12 +1,15 @@
 # MeiniuTodo 项目状态
 
-最后更新：2026-07-29
+最后更新：2026-07-30
 
 ## 当前结论
 
-产品定义和 MVP 路线已经完成，Issue 01 的原生 Activity detector/menu bar shell 已实现并通过本地自动化验证。Issue 01 的真实设备手动验收仍是前置门槛；Issue 02 的确定性 `SessionEngine` 和 Issue 03 的 Activation Window 自动启动已经在 `feature/session-engine` 实现，等待真实设备验收。
+MeiniuTodo 的 MVP 基础功能已经完成逐轮人工验收，当前版本进入
+**0.2 Demo**。Activity 检测、Session 生命周期、自动开始、Away Grace、
+重新 re-arm、设置持久化、结束提醒、异常恢复和中英文切换均已实现。
 
-当前仓库在 `feature/session-engine` 分支，工作区包含本次 Issue 03 实现。GitHub remote 已配置为 `Jinwannng/meiniutodo.git`，本地提交尚未推送。
+当前仓库在 `feature/session-engine` 分支。GitHub remote 已配置为
+`Jinwannng/meiniutodo.git`，本地提交尚未推送。
 
 ## 进度概览
 
@@ -17,19 +20,21 @@
 | 仓库与 Codex agent 配置 | 已完成 | `AGENTS.md`、领域上下文、Issue 规范已建立 |
 | Xcode 开发环境 | 已完成 | Xcode 26.6 安装在外置 SSD，并已设为当前工具链 |
 | Issue 01 实现 | 已完成 | Activity 检测器、菜单栏 shell、Sandbox、测试和构建脚本 |
-| Issue 01 真实设备验收 | 待人工 | 键鼠覆盖、权限、锁屏/睡眠、菜单栏刷新、能耗 |
-| SessionEngine | 已实现，待人工验收 | 注入时间的纯状态机、手动 Start/Stop、倒计时和菜单栏接入；Issue 02 |
-| 自动启动与 Activation Window | 已实现，待人工验收 | Activity qualification、自动启动、重置、设置变更和 auto-start 开关；Issue 03 |
-| Away Grace | 已实现，待人工验收 | Issue 04 |
-| 设置与本地持久化 | 未开始 | Issue 06 |
-| 结束通知 | 未开始 | Issue 07 |
-| 异常恢复 | 未开始 | Issue 08 |
-| HUD | MVP 之后 | 计划作为 v0.2 |
+| Issue 01 真实设备验收 | 已完成 | 键鼠覆盖、权限、锁屏/睡眠和菜单栏刷新已逐轮验收 |
+| SessionEngine | 已完成 | 注入时间的纯状态机、手动 Start/Stop、倒计时和菜单栏接入；Issue 02 |
+| 自动启动与 Activation Window | 已完成 | Activity qualification、自动启动、重置、设置变更和 auto-start 开关；Issue 03 |
+| Away Grace | 已完成 | 输入、锁屏、睡眠、deadline 优先级；Issue 04 |
+| 设置与本地持久化 | 已完成 | 参数、launch at login、语言设置；Issue 06 |
+| 结束通知 | 已完成 | 完成/离开通知、显式权限与中英文文案；Issue 07 |
+| 异常恢复 | 已完成 | 最小快照、exactly-once、显式 Quit；Issue 08 |
+| 0.2 Demo | 已完成 | 中英文切换、强化 Active/Inactive 状态图标 |
+| HUD | MVP 之后 | 计划作为后续版本 |
 
 ## 已实现内容
 
 - Swift Package 原生 macOS 14+ app，仅使用 Apple frameworks。
-- 使用 `MenuBarExtra`、`LSUIElement` 和 `.accessory` activation policy，目标是保持在菜单栏、不显示普通窗口或 Dock 图标。
+- 使用 `NSStatusItem`、`NSPopover`、`LSUIElement` 和 `.accessory`
+  activation policy，保持在菜单栏且不显示普通 Dock 图标。
 - 使用 `CGEventSource.secondsSinceLastEventType` 查询最近输入的经过时间，不安装 event tap，不读取键值、指针位置、前台 app 或屏幕内容。
 - 覆盖键盘按键、修饰键、鼠标移动/点击/拖拽和滚轮；约 1 Hz 轮询，timer tolerance 为 0.25 秒。
 - 监听系统睡眠、屏幕睡眠和 session active/inactive 生命周期信号。
@@ -83,17 +88,17 @@ Issue 06 设置与持久化   Issue 07 结束通知
 Issue 08 异常恢复与 exactly-once
 ```
 
-- Issue 02：已建立注入时间的纯 `SessionEngine`，支持手动 Start/Stop、40 分钟倒计时、一次性 completed/cancelled outcome；菜单栏已接入状态、倒计时、Settings 和 Quit。仍需在目标 Mac 上完成人工菜单栏验收。
+- Issue 02：已建立注入时间的纯 `SessionEngine`，支持手动 Start/Stop、40 分钟倒计时、一次性 completed/cancelled outcome；菜单栏已接入状态、倒计时、Settings 和 Quit，并已完成目标 Mac 人工验收。
 - Issue 03：已接入 Activity qualification，支持默认 1 分钟 Activation Window、活动中断重置、精确 deadline 自动启动、设置变更重启、UserDefaults 持久化和 auto-start 开关；菜单栏 Settings 已提供对应控件。
-- Issue 04：已实现 Away Grace、原 deadline、输入返回、锁屏/睡眠边界和 completed-vs-away 判定；新增 Away Grace Period Settings 控件和 6 个边界/生命周期行为测试，仍需目标 Mac 上人工验收。
-- Issue 05：已完成完成/取消后的 suppression、Activity break re-arm、手动 Start bypass 和 Away-ended re-arm 行为测试，仍需目标 Mac 上人工验收。
+- Issue 04：已实现 Away Grace、原 deadline、输入返回、锁屏/睡眠边界和 completed-vs-away 判定；新增 Away Grace Period Settings 控件和 6 个边界/生命周期行为测试，并已完成目标 Mac 人工验收。
+- Issue 05：已完成完成/取消后的 suppression、Activity break re-arm、手动 Start bypass 和 Away-ended re-arm 行为测试及目标 Mac 人工验收。
 - Issue 06：实现 Settings、范围校验、UserDefaults 持久化、launch at login，以及运行中 Session 的 setting snapshot。
 - Issue 07：实现本地完成/离开提醒、显式通知权限、permission denied 容错；不加入 HUD。
 - Issue 08：实现最小 active snapshot、异常 relaunch 恢复、过期 outcome 与提醒 exactly once，以及显式 Quit 的 cancellation。
 
 ## MVP 之后
 
-v0.2 方向是通知栏和 HUD 的独立开关，以及 HUD 的 placement、duration、animation、多屏行为；仍不加入自定义声音或通知 action。之后再考虑自动下一个 Session、break、快捷键、历史统计和导出。
+0.2 Demo 之后考虑通知栏和 HUD 的独立开关，以及 HUD 的 placement、duration、animation、多屏行为；仍不加入自定义声音或通知 action。之后再考虑自动下一个 Session、break、快捷键、历史统计和导出。
 
 ## 关键记录入口
 
@@ -108,7 +113,7 @@ v0.2 方向是通知栏和 HUD 的独立开关，以及 HUD 的 placement、dura
 
 - Xcode：26.6，build 17F113；Swift：6.3.3。
 - Xcode 路径：`/Volumes/jinwanng Mac SSD 2T/XCODE/Xcode-26.6.0.app`。
-- `swift test`：18/18 通过。
+- `swift test`：47/47 通过。
 - `./scripts/build-app.sh`：通过。
 - App Sandbox entitlement：已验证。
 - ad-hoc code signature：已验证。

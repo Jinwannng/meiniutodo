@@ -169,7 +169,13 @@ struct SessionSettingsTabsView: View {
                 ),
                 systemImage: activityModel.statusSymbol
             )
-            .font(.headline)
+            .font(.title3.weight(.semibold))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(
+                activityModel.observation.isActive
+                    ? Color.green
+                    : Color.orange
+            )
 
             Text(
                 languageModel.text.inputAge(

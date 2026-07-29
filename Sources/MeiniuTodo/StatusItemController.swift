@@ -17,6 +17,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     private let panelModel = MenuBarPanelModel()
 
     private var sessionObservation: AnyCancellable?
+    private var activityObservation: AnyCancellable?
     private var languageObservation: AnyCancellable?
     private var statusItemUpdatePending = false
 
@@ -37,6 +38,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         configureStatusItem()
         configurePopover()
         observeSession()
+        observeActivity()
         observeLanguage()
         updateStatusItem()
     }
@@ -79,6 +81,14 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         }
     }
 
+    private func observeActivity() {
+        activityObservation = activityModel.$observation.sink { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.updateStatusItem()
+            }
+        }
+    }
+
     private func updateStatusItem() {
         guard !popover.isShown else {
             statusItemUpdatePending = true
@@ -92,9 +102,9 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         statusItemUpdatePending = false
         guard let button = statusItem.button else { return }
 
-        let stateTitle = languageModel.text.sessionState(sessionModel.update.state)
+        let stateTitle = displayedStateTitle
         let image = NSImage(
-            systemSymbolName: sessionModel.stateSymbol,
+            systemSymbolName: displayedStateSymbol,
             accessibilityDescription: stateTitle
         )
         image?.isTemplate = true
@@ -156,7 +166,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     private func makeContextMenu() -> NSMenu {
         let menu = NSMenu()
         let text = languageModel.text
-        let stateTitle = text.sessionState(sessionModel.update.state)
+        let stateTitle = displayedStateTitle
 
         let stateItem = NSMenuItem(
             title: stateTitle,
@@ -164,7 +174,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
             keyEquivalent: ""
         )
         stateItem.image = NSImage(
-            systemSymbolName: sessionModel.stateSymbol,
+            systemSymbolName: displayedStateSymbol,
             accessibilityDescription: stateTitle
         )
         menu.addItem(stateItem)
@@ -191,10 +201,37 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         return menu
     }
 
+    private var displayedStateTitle: String {
+        if sessionModel.update.state == .waiting {
+            return languageModel.text.activityStatus(
+                isActive: activityModel.observation.isActive
+            )
+        }
+        return languageModel.text.sessionState(sessionModel.update.state)
+    }
+
+    private var displayedStateSymbol: String {
+        switch sessionModel.update.state {
+        case .waiting:
+            return activityModel.statusSymbol
+        case .qualifying:
+            return "hourglass.circle.fill"
+        case .running:
+            return "timer.circle.fill"
+        case .awayGrace:
+            return "figure.walk.motion"
+        }
+    }
+
     @objc
     private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(nil)
+        NSApp.orderFrontStandardAboutPanel(
+            options: [
+                .applicationVersion: "0.2 (Demo)",
+                .version: "2"
+            ]
+        )
     }
 
     @objc
