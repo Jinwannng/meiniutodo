@@ -86,7 +86,7 @@ Issue 08 异常恢复与 exactly-once
 - Issue 02：已建立注入时间的纯 `SessionEngine`，支持手动 Start/Stop、40 分钟倒计时、一次性 completed/cancelled outcome；菜单栏已接入状态、倒计时、Settings 和 Quit。仍需在目标 Mac 上完成人工菜单栏验收。
 - Issue 03：已接入 Activity qualification，支持默认 1 分钟 Activation Window、活动中断重置、精确 deadline 自动启动、设置变更重启、UserDefaults 持久化和 auto-start 开关；菜单栏 Settings 已提供对应控件。
 - Issue 04：已实现 Away Grace、原 deadline、输入返回、锁屏/睡眠边界和 completed-vs-away 判定；新增 Away Grace Period Settings 控件和 6 个边界/生命周期行为测试，仍需目标 Mac 上人工验收。
-- Issue 05：在 Issue 03 中已加入完成/取消后的 suppression 与 Activity break re-arm 基础；待 Issue 04 的 away-ended 生命周期接入后补齐并验收。
+- Issue 05：已完成完成/取消后的 suppression、Activity break re-arm、手动 Start bypass 和 Away-ended re-arm 行为测试，仍需目标 Mac 上人工验收。
 - Issue 06：实现 Settings、范围校验、UserDefaults 持久化、launch at login，以及运行中 Session 的 setting snapshot。
 - Issue 07：实现本地完成/离开提醒、显式通知权限、permission denied 容错；不加入 HUD。
 - Issue 08：实现最小 active snapshot、异常 relaunch 恢复、过期 outcome 与提醒 exactly once，以及显式 Quit 的 cancellation。

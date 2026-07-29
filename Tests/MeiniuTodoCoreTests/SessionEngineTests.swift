@@ -413,4 +413,81 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(continuousActivity.state, .waiting)
         XCTAssertEqual(rearmedActivity.state, .qualifying)
     }
+
+    func testCancellationSuppressesAutoStartUntilActivityBreaks() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 5,
+                activationWindow: 10
+            )
+        )
+        _ = engine.handle(.activity(isActive: true, at: start))
+        _ = engine.handle(.advance(to: start.addingTimeInterval(10)))
+
+        let cancellation = engine.handle(
+            .stop(at: start.addingTimeInterval(12))
+        )
+        let continuousActivity = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(13))
+        )
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(14))
+        )
+        let rearmedActivity = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(15))
+        )
+
+        XCTAssertEqual(cancellation.outcome, .cancelled)
+        XCTAssertEqual(continuousActivity.state, .waiting)
+        XCTAssertEqual(rearmedActivity.state, .qualifying)
+    }
+
+    func testManualStartBypassesSuppressionWhileActivityContinues() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(duration: 60)
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(1))
+        )
+        _ = engine.handle(
+            .stop(at: start.addingTimeInterval(2))
+        )
+        _ = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(3))
+        )
+
+        let manualStart = engine.handle(
+            .start(at: start.addingTimeInterval(4))
+        )
+
+        XCTAssertEqual(manualStart.state, .running)
+        XCTAssertEqual(manualStart.remaining, 60)
+    }
+
+    func testAwayEndedSessionRearmsOnNewActivity() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                awayGracePeriod: 10
+            )
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(10))
+        )
+
+        let away = engine.handle(
+            .advance(to: start.addingTimeInterval(20))
+        )
+        let newActivity = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(21))
+        )
+
+        XCTAssertEqual(away.outcome, .away)
+        XCTAssertEqual(newActivity.state, .qualifying)
+    }
 }
