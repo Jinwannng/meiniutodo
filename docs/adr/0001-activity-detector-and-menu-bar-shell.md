@@ -24,4 +24,4 @@ This design keeps the recurring work small and privacy-preserving. It intentiona
 
 ## Validation status
 
-The app target and local signed bundle build successfully, and automated evaluator tests are included. XCTest execution plus the manual sandbox, lifecycle, menu bar, and idle-energy checks remain pending until a matching full Apple toolchain is available on macOS 14+; see [`docs/validation/activity-detector.md`](../validation/activity-detector.md).
+The app target and local signed bundle build successfully. All five automated evaluator tests pass with Xcode 26.6 (build 17F113) and Swift 6.3.3. The manual sandbox, lifecycle, menu bar, and idle-energy checks remain pending on the target hardware; see [`docs/validation/activity-detector.md`](../validation/activity-detector.md).

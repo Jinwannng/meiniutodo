@@ -48,8 +48,9 @@ The implementation target is approximately 1 Hz polling with tolerance. No numer
 
 ## Current local run record
 
+- Full Xcode 26.6 (build 17F113) is selected from the external SSD; Swift 6.3.3 and XCTest are available.
 - `swift build`: passed on 2026-07-29.
+- `swift test`: passed all five tests on 2026-07-29.
 - Release app bundle and ad-hoc signature verification: passed.
 - Launch smoke check: passed; the process stayed alive and macOS emitted menu bar status-item scene updates.
-- `swift test`: the app/core targets compile, but the local Command Line Tools installation does not provide the XCTest module. Run the test target with the full Xcode toolchain.
 - Real keyboard/mouse/sandbox/lock/sleep/energy measurements: pending manual execution.

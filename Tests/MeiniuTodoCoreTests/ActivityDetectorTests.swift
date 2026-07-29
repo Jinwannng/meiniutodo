@@ -75,6 +75,10 @@ final class ActivityDetectorTests: XCTestCase {
         XCTAssertTrue(eventTypes.contains(.mouseMoved))
         XCTAssertTrue(eventTypes.contains(.leftMouseDown))
         XCTAssertTrue(eventTypes.contains(.scrollWheel))
-        XCTAssertFalse(eventTypes.contains(.flagsChanged))
+        XCTAssertEqual(
+            eventTypes.count,
+            CGEventInputAgeSource.qualifyingEventTypes.count,
+            "Qualifying event types should not contain redundant queries"
+        )
     }
 }

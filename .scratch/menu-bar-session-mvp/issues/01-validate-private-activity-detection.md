@@ -33,4 +33,4 @@ None - can start immediately.
 - Added a utility-queue approximately 1 Hz poller with timer tolerance and NSWorkspace lifecycle signals.
 - Added evaluator tests and the manual sandbox/menu bar/lifecycle/energy protocol at docs/validation/activity-detector.md.
 - Exact screen-lock distributed notification names are intentionally not used; session inactive/active is the supported coarse-grained lifecycle signal.
-- The app target builds and the local app bundle signs successfully. XCTest execution is pending a matching full Apple toolchain because the current Command Line Tools installation does not expose the XCTest module; its SDK Swift module is also 6.3.2 while the active compiler is 6.3.3.
+- The app target builds and the local app bundle signs successfully. All five XCTest cases pass with Xcode 26.6 (build 17F113) and Swift 6.3.3 selected from the external SSD.
