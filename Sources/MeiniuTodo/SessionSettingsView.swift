@@ -99,9 +99,19 @@ struct SessionSettingsTabsView: View {
 
             Toggle(
                 "Enable end reminders",
-                isOn: boolBinding(\.endRemindersEnabled)
+                isOn: Binding(
+                    get: { sessionModel.configuration.endRemindersEnabled },
+                    set: { sessionModel.setEndRemindersEnabled($0) }
+                )
             )
             .help("Notification permission is requested only after reminders are enabled.")
+
+            if let reminderStatusDescription = sessionModel.reminderStatusDescription {
+                Text(reminderStatusDescription)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
 
             Toggle(
                 "Launch at login",

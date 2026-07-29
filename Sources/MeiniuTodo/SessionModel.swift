@@ -7,17 +7,24 @@ final class SessionModel: ObservableObject {
     @Published private(set) var update: SessionUpdate
     @Published private(set) var lastOutcome: SessionOutcome?
     @Published private(set) var configuration: SessionConfiguration
+    @Published private(set) var reminderStatusDescription: String?
 
     private var engine: SessionEngine
     private let settingsStore: UserDefaultsSessionSettingsStore
+    private let reminderCoordinator: SessionReminderCoordinator
     private var timer: Timer?
 
     init(
-        settingsStore: UserDefaultsSessionSettingsStore = .init()
+        settingsStore: UserDefaultsSessionSettingsStore = .init(),
+        reminderCoordinator: SessionReminderCoordinator = .init(
+            client: UserNotificationReminderClient()
+        )
     ) {
         self.settingsStore = settingsStore
+        self.reminderCoordinator = reminderCoordinator
         let configuration = settingsStore.load()
         self.configuration = configuration
+        self.reminderStatusDescription = nil
         settingsStore.save(configuration)
 
         var engine = SessionEngine(configuration: configuration)
@@ -130,6 +137,24 @@ final class SessionModel: ObservableObject {
         )
     }
 
+    func setEndRemindersEnabled(_ enabled: Bool) {
+        guard enabled else {
+            reminderStatusDescription = nil
+            updateEndReminderSetting(false)
+            return
+        }
+
+        reminderStatusDescription = "Requesting notification permission…"
+        Task { [weak self] in
+            guard let self else { return }
+            let authorized = await reminderCoordinator.enable()
+            updateEndReminderSetting(authorized)
+            reminderStatusDescription = authorized
+                ? nil
+                : "Notifications are disabled in System Settings."
+        }
+    }
+
     private func refresh() {
         apply(engine.handle(.advance(to: Date())))
     }
@@ -141,7 +166,20 @@ final class SessionModel: ObservableObject {
         }
         if let outcome = update.outcome {
             lastOutcome = outcome
+            let remindersEnabled = configuration.endRemindersEnabled
+            Task {
+                await reminderCoordinator.handle(
+                    outcome: outcome,
+                    enabled: remindersEnabled
+                )
+            }
         }
+    }
+
+    private func updateEndReminderSetting(_ enabled: Bool) {
+        var configuration = configuration
+        configuration.endRemindersEnabled = enabled
+        updateSettings(configuration)
     }
 
     private static func format(remaining: TimeInterval) -> String {
