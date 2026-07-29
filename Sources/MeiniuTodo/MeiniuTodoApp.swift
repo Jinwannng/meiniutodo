@@ -68,9 +68,7 @@ struct MeiniuTodoApp: App {
                 }
             }
 
-            SettingsLink {
-                Text("Settings")
-            }
+            SettingsMenuButton()
 
             Button("Quit") {
                 NSApplication.shared.terminate(nil)

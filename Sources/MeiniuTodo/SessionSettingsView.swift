@@ -1,5 +1,17 @@
+import AppKit
 import MeiniuTodoCore
 import SwiftUI
+
+struct SettingsMenuButton: View {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Button("Settings") {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            openSettings()
+        }
+    }
+}
 
 struct SessionSettingsView: View {
     @ObservedObject var sessionModel: SessionModel

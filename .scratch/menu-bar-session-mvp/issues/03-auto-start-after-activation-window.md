@@ -28,3 +28,4 @@ This slice should expose the Activation Window as a persisted setting because it
 ## Comments
 
 - 2026-07-29: Implemented timestamp-driven Activity qualification in `SessionEngine`, including exact Activation Window boundaries, reset on inactive Activity, setting-change restart, auto-start disablement, and post-completion suppression until a genuine Activity break. Added a UserDefaults-backed settings store and Settings controls for the Activation Window and auto-start. Full XCTest (18/18) and production build pass; Issue 01's real-device manual gate is still pending.
+- 2026-07-29: Manual validation found that the Settings item did not visibly present its window from the accessory menu bar app. Replaced the plain `SettingsLink` with an explicit `openSettings` action after activating the app; full XCTest (18/18) and production build still pass. Fresh-bundle retest is pending.
