@@ -23,31 +23,42 @@ struct SessionSettingsView: View {
     private var autoStartEnabled: Bool = SessionConfiguration.default.autoStartEnabled
 
     var body: some View {
-        Form {
-            Section("Automatic Start") {
-                Toggle("Start Sessions automatically", isOn: $autoStartEnabled)
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Automatic Start")
+                .font(.title2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Toggle("Start Sessions automatically", isOn: $autoStartEnabled)
+
+            HStack(spacing: 12) {
+                Text("Activation Window")
+
+                Spacer(minLength: 16)
+
+                Text("Current value: " + Self.format(seconds: activationWindow))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
 
                 Stepper(
+                    "",
                     value: $activationWindow,
                     in: 10...1_800,
                     step: 10
-                ) {
-                    Text("Activation Window")
-                }
-
-                Text(
-                    "Current value: " + Self.format(seconds: activationWindow)
                 )
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .labelsHidden()
+                .accessibilityLabel("Activation Window")
             }
+
+            Divider()
 
             Text("Automatic start stays quiet while the window is qualifying.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding()
-        .frame(width: 360)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(24)
+        .frame(minWidth: 480, idealWidth: 480, minHeight: 220, idealHeight: 220)
         .onChange(of: activationWindow) { _, value in
             sessionModel.updateSettings(activationWindow: value)
         }
