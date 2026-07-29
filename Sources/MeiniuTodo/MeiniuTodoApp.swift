@@ -27,52 +27,71 @@ struct MeiniuTodoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            Text("MeiniuTodo")
-                .font(.headline)
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("MeiniuTodo")
+                        .font(.headline)
 
-            Label(sessionModel.stateTitle, systemImage: sessionModel.stateSymbol)
+                    Label(
+                        sessionModel.stateTitle,
+                        systemImage: sessionModel.stateSymbol
+                    )
 
-            if let remainingDescription = sessionModel.remainingDescription {
-                Text("Remaining: " + remainingDescription)
-                    .font(.caption)
-            }
+                    if let remainingDescription = sessionModel.remainingDescription {
+                        Text("Remaining: " + remainingDescription)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
 
-            if let lastOutcome = sessionModel.lastOutcome {
-                Text("Last Session: \(lastOutcome.title)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Divider()
-
-            Label(activityModel.statusTitle, systemImage: activityModel.statusSymbol)
-
-            Text(activityModel.inputAgeDescription)
-                .font(.caption)
-
-            if let lifecycleDescription = activityModel.lifecycleDescription {
-                Text(lifecycleDescription)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-
-            Divider()
-
-            if sessionModel.isRunning {
-                Button("Stop") {
-                    sessionModel.stop()
+                    if let lastOutcome = sessionModel.lastOutcome {
+                        Text("Last Session: \(lastOutcome.title)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-            } else {
-                Button("Start") {
-                    sessionModel.start()
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(
+                        activityModel.statusTitle,
+                        systemImage: activityModel.statusSymbol
+                    )
+
+                    Text(activityModel.inputAgeDescription)
+                        .font(.caption)
+
+                    if let lifecycleDescription = activityModel.lifecycleDescription {
+                        Text(lifecycleDescription)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-            }
 
-            SettingsMenuButton()
+                Divider()
 
-            Button("Quit") {
-                NSApplication.shared.terminate(nil)
+                VStack(alignment: .leading, spacing: 2) {
+                    if sessionModel.isRunning {
+                        Button("Stop") {
+                            sessionModel.stop()
+                        }
+                    } else {
+                        Button("Start") {
+                            sessionModel.start()
+                        }
+                    }
+
+                    SettingsMenuButton()
+
+                    Button("Quit") {
+                        NSApplication.shared.terminate(nil)
+                    }
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(16)
+            .frame(width: 280, alignment: .leading)
         } label: {
             Label(sessionModel.menuBarTitle, systemImage: sessionModel.stateSymbol)
                 .accessibilityLabel(sessionModel.stateTitle)
