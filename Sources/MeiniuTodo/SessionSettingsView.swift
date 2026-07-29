@@ -1,0 +1,58 @@
+import MeiniuTodoCore
+import SwiftUI
+
+struct SessionSettingsView: View {
+    @ObservedObject var sessionModel: SessionModel
+
+    @AppStorage(SessionSettingsKey.activationWindow)
+    private var activationWindow: Double = SessionConfiguration.default.activationWindow
+
+    @AppStorage(SessionSettingsKey.autoStartEnabled)
+    private var autoStartEnabled: Bool = SessionConfiguration.default.autoStartEnabled
+
+    var body: some View {
+        Form {
+            Section("Automatic Start") {
+                Toggle("Start Sessions automatically", isOn: $autoStartEnabled)
+
+                Stepper(
+                    value: $activationWindow,
+                    in: 10...1_800,
+                    step: 10
+                ) {
+                    Text("Activation Window")
+                }
+
+                Text(
+                    "Current value: " + Self.format(seconds: activationWindow)
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            Text("Automatic start stays quiet while the window is qualifying.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding()
+        .frame(width: 360)
+        .onChange(of: activationWindow) { _, value in
+            sessionModel.updateSettings(activationWindow: value)
+        }
+        .onChange(of: autoStartEnabled) { _, value in
+            sessionModel.updateSettings(autoStartEnabled: value)
+        }
+    }
+
+    private static func format(seconds: Double) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let minutes = totalSeconds / 60
+        let remainingSeconds = totalSeconds % 60
+
+        if remainingSeconds == 0 {
+            return String(minutes) + " minute" + (minutes == 1 ? "" : "s")
+        }
+
+        return String(totalSeconds) + " seconds"
+    }
+}

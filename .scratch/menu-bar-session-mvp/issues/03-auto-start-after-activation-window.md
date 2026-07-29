@@ -1,6 +1,6 @@
 # Auto-start after a valid Activation Window
 
-Status: ready-for-agent
+Status: ready-for-human
 
 User stories: 5–8, 39, 42
 
@@ -12,15 +12,19 @@ This slice should expose the Activation Window as a persisted setting because it
 
 ## Acceptance criteria
 
-- [ ] The first qualifying Activity enters Qualifying without announcing Session start.
-- [ ] Sustained Activity for the configured Activation Window starts a Session exactly once.
-- [ ] The default Activation Window is one minute.
-- [ ] Activity ending before the deadline returns to Waiting and resets accumulated qualification.
-- [ ] Changing the Activation Window during Qualifying restarts qualification using the new value.
-- [ ] Auto-start is enabled by default and can be disabled in Settings.
-- [ ] Disabling auto-start prevents Qualifying and automatic Session start but leaves manual Start available.
-- [ ] Behavior tests cover success, reset, exact deadline, setting change, and disabled auto-start.
+- [x] The first qualifying Activity enters Qualifying without announcing Session start.
+- [x] Sustained Activity for the configured Activation Window starts a Session exactly once.
+- [x] The default Activation Window is one minute.
+- [x] Activity ending before the deadline returns to Waiting and resets accumulated qualification.
+- [x] Changing the Activation Window during Qualifying restarts qualification using the new value.
+- [x] Auto-start is enabled by default and can be disabled in Settings.
+- [x] Disabling auto-start prevents Qualifying and automatic Session start but leaves manual Start available.
+- [x] Behavior tests cover success, reset, exact deadline, setting change, and disabled auto-start.
 
 ## Blocked by
 
 - [02 — Complete a manual Session lifecycle end to end](./02-complete-manual-session-lifecycle.md)
+
+## Comments
+
+- 2026-07-29: Implemented timestamp-driven Activity qualification in `SessionEngine`, including exact Activation Window boundaries, reset on inactive Activity, setting-change restart, auto-start disablement, and post-completion suppression until a genuine Activity break. Added a UserDefaults-backed settings store and Settings controls for the Activation Window and auto-start. Full XCTest (18/18) and production build pass; Issue 01's real-device manual gate is still pending.

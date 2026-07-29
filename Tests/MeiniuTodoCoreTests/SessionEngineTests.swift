@@ -103,4 +103,145 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(update.remaining, 50)
         XCTAssertNil(update.outcome)
     }
+
+    func testFirstActiveObservationBeginsQualification() {
+        let now = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(activationWindow: 60)
+        )
+
+        let update = engine.handle(
+            .activity(isActive: true, at: now)
+        )
+
+        XCTAssertEqual(update.state, .qualifying)
+        XCTAssertNil(update.remaining)
+        XCTAssertNil(update.outcome)
+    }
+
+    func testSustainedActivityStartsSessionAtQualificationDeadline() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                activationWindow: 60
+            )
+        )
+        _ = engine.handle(.activity(isActive: true, at: start))
+
+        let beforeDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(59))
+        )
+        let atDeadline = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(60))
+        )
+
+        XCTAssertEqual(beforeDeadline.state, .qualifying)
+        XCTAssertNil(beforeDeadline.remaining)
+        XCTAssertEqual(atDeadline.state, .running)
+        XCTAssertEqual(atDeadline.remaining, 120)
+        XCTAssertNil(atDeadline.outcome)
+    }
+
+    func testActivityBreakBeforeDeadlineResetsQualification() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(activationWindow: 60)
+        )
+        _ = engine.handle(.activity(isActive: true, at: start))
+
+        let reset = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(30))
+        )
+        let newQualification = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(31))
+        )
+        let beforeNewDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(90))
+        )
+
+        XCTAssertEqual(reset.state, .waiting)
+        XCTAssertEqual(newQualification.state, .qualifying)
+        XCTAssertEqual(beforeNewDeadline.state, .qualifying)
+    }
+
+    func testChangingActivationWindowRestartsQualification() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                activationWindow: 60
+            )
+        )
+        _ = engine.handle(.activity(isActive: true, at: start))
+        _ = engine.handle(.advance(to: start.addingTimeInterval(30)))
+
+        let changed = engine.handle(
+            .settingsChanged(
+                configuration: SessionConfiguration(
+                    duration: 120,
+                    activationWindow: 120
+                ),
+                at: start.addingTimeInterval(30)
+            )
+        )
+        let beforeNewDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(149))
+        )
+        let atNewDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(150))
+        )
+
+        XCTAssertEqual(changed.state, .qualifying)
+        XCTAssertEqual(beforeNewDeadline.state, .qualifying)
+        XCTAssertEqual(atNewDeadline.state, .running)
+    }
+
+    func testDisabledAutoStartSkipsQualificationButKeepsManualStart() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(autoStartEnabled: false)
+        )
+
+        let activity = engine.handle(.activity(isActive: true, at: start))
+        let afterWindow = engine.handle(
+            .advance(to: start.addingTimeInterval(60))
+        )
+        let manualStart = engine.handle(
+            .start(at: start.addingTimeInterval(61))
+        )
+
+        XCTAssertEqual(activity.state, .waiting)
+        XCTAssertEqual(afterWindow.state, .waiting)
+        XCTAssertEqual(manualStart.state, .running)
+    }
+
+    func testCompletionSuppressesAutoStartUntilActivityBreaks() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 5,
+                activationWindow: 10
+            )
+        )
+        _ = engine.handle(.activity(isActive: true, at: start))
+        _ = engine.handle(.advance(to: start.addingTimeInterval(10)))
+
+        let completion = engine.handle(
+            .advance(to: start.addingTimeInterval(15))
+        )
+        let continuousActivity = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(16))
+        )
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(17))
+        )
+        let rearmedActivity = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(18))
+        )
+
+        XCTAssertEqual(completion.outcome, .completed)
+        XCTAssertEqual(continuousActivity.state, .waiting)
+        XCTAssertEqual(rearmedActivity.state, .qualifying)
+    }
 }

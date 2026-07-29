@@ -15,6 +15,16 @@ struct MeiniuTodoApp: App {
     @StateObject private var activityModel = ActivityModel()
     @StateObject private var sessionModel = SessionModel()
 
+    init() {
+        let sessionModel = SessionModel()
+        _sessionModel = StateObject(wrappedValue: sessionModel)
+        _activityModel = StateObject(
+            wrappedValue: ActivityModel { observation in
+                sessionModel.receive(observation)
+            }
+        )
+    }
+
     var body: some Scene {
         MenuBarExtra {
             Text("MeiniuTodo")
@@ -72,9 +82,7 @@ struct MeiniuTodoApp: App {
         .menuBarExtraStyle(.menu)
 
         Settings {
-            Text("Settings will be available in a later update.")
-                .padding()
-                .frame(width: 320, height: 160)
+            SessionSettingsView(sessionModel: sessionModel)
         }
     }
 }

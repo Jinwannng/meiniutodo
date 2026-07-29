@@ -10,13 +10,16 @@ final class ActivityModel: ObservableObject {
     )
 
     private let detector: ActivityDetector
+    private let onObservation: ((ActivityObservation) -> Void)?
 
-    init() {
+    init(onObservation: ((ActivityObservation) -> Void)? = nil) {
+        self.onObservation = onObservation
         let detector = ActivityDetector()
         self.detector = detector
         Task { [weak self] in
             await detector.setObservationHandler { [weak self] observation in
                 self?.observation = observation
+                self?.onObservation?(observation)
             }
             await detector.start()
         }

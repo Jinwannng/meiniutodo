@@ -6,12 +6,20 @@ import SwiftUI
 final class SessionModel: ObservableObject {
     @Published private(set) var update: SessionUpdate
     @Published private(set) var lastOutcome: SessionOutcome?
+    @Published private(set) var configuration: SessionConfiguration
 
     private var engine: SessionEngine
+    private let settingsStore: UserDefaultsSessionSettingsStore
     private var timer: Timer?
 
-    init() {
-        var engine = SessionEngine()
+    init(
+        settingsStore: UserDefaultsSessionSettingsStore = .init()
+    ) {
+        self.settingsStore = settingsStore
+        let configuration = settingsStore.load()
+        self.configuration = configuration
+
+        var engine = SessionEngine(configuration: configuration)
         self.update = engine.handle(.advance(to: Date()))
         self.engine = engine
 
@@ -32,13 +40,22 @@ final class SessionModel: ObservableObject {
         switch update.state {
         case .waiting:
             return "Waiting"
+        case .qualifying:
+            return "Qualifying"
         case .running:
             return "Running"
         }
     }
 
     var stateSymbol: String {
-        update.state == .running ? "timer" : "circle"
+        switch update.state {
+        case .waiting:
+            return "circle"
+        case .qualifying:
+            return "hourglass"
+        case .running:
+            return "timer"
+        }
     }
 
     var menuBarTitle: String {
@@ -58,11 +75,41 @@ final class SessionModel: ObservableObject {
     }
 
     func start() {
+        lastOutcome = nil
         apply(engine.handle(.start(at: Date())))
     }
 
     func stop() {
         apply(engine.handle(.stop(at: Date())))
+    }
+
+    func receive(_ observation: ActivityObservation) {
+        apply(
+            engine.handle(
+                .activity(isActive: observation.isActive, at: observation.observedAt)
+            )
+        )
+    }
+
+    func updateSettings(
+        activationWindow: TimeInterval? = nil,
+        autoStartEnabled: Bool? = nil
+    ) {
+        var newConfiguration = configuration
+        if let activationWindow {
+            newConfiguration.activationWindow = activationWindow
+        }
+        if let autoStartEnabled {
+            newConfiguration.autoStartEnabled = autoStartEnabled
+        }
+
+        configuration = newConfiguration
+        settingsStore.save(newConfiguration)
+        apply(
+            engine.handle(
+                .settingsChanged(configuration: newConfiguration, at: Date())
+            )
+        )
     }
 
     private func refresh() {
@@ -71,6 +118,9 @@ final class SessionModel: ObservableObject {
 
     private func apply(_ update: SessionUpdate) {
         self.update = update
+        if update.state == .running, update.outcome == nil {
+            lastOutcome = nil
+        }
         if let outcome = update.outcome {
             lastOutcome = outcome
         }
