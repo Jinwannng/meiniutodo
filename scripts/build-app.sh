@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$project_root"
+
+swift build -c release
+binary_path="$(swift build -c release --show-bin-path)/MeiniuTodo"
+app_path="${MEINIUTODO_APP_PATH:-$project_root/.build/MeiniuTodo.app}"
+
+mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources"
+cp "$binary_path" "$app_path/Contents/MacOS/MeiniuTodo"
+cp Resources/Info.plist "$app_path/Contents/Info.plist"
+
+codesign \
+    --force \
+    --sign - \
+    --entitlements Resources/MeiniuTodo.entitlements \
+    "$app_path"
+
+printf 'Built %s\n' "$app_path"
