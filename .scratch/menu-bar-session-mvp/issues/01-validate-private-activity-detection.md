@@ -34,3 +34,7 @@ None - can start immediately.
 - Added evaluator tests and the manual sandbox/menu bar/lifecycle/energy protocol at docs/validation/activity-detector.md.
 - Exact screen-lock distributed notification names are intentionally not used; session inactive/active is the supported coarse-grained lifecycle signal.
 - The app target builds and the local app bundle signs successfully. All five XCTest cases pass with Xcode 26.6 (build 17F113) and Swift 6.3.3 selected from the external SSD.
+
+## Comments
+
+- 2026-07-29: User confirmed the fresh-bundle manual retest is acceptable: Activity updates normally, Settings opens from the menu bar, and the compact Settings layout shows all content. No numeric idle-energy measurement was supplied in this acceptance pass.
