@@ -1,6 +1,6 @@
 # Menu Bar Session MVP
 
-Status: ready-for-agent
+Status: ready-for-human
 
 ## Problem Statement
 

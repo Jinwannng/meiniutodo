@@ -17,3 +17,5 @@ open .build/MeiniuTodo.app
 The packaged app is an accessory application (`LSUIElement`) and is signed locally with App Sandbox enabled. The menu bar icon changes between Waiting and Activity. The dropdown exposes the current observation and Quit.
 
 Issue 01's platform and energy validation protocol is documented in [`docs/validation/activity-detector.md`](docs/validation/activity-detector.md).
+
+Current implementation status and the ordered MVP TODO list are recorded in [`docs/project-status.md`](docs/project-status.md).
