@@ -77,7 +77,7 @@ struct MeiniuTodoApp: App {
             Label(sessionModel.menuBarTitle, systemImage: sessionModel.stateSymbol)
                 .accessibilityLabel(sessionModel.stateTitle)
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
 
         Settings {
             SessionSettingsView(sessionModel: sessionModel)

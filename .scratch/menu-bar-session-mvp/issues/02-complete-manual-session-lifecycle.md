@@ -28,3 +28,4 @@ The Session behavior must be driven by injected time so exact boundaries can be 
 ## Comments
 
 - 2026-07-29: Implemented `SessionEngine` with timestamp-driven `start`, `advance`, and `stop` commands. Added behavior tests for the default duration, countdown, exact deadline precedence, exactly-once completion/cancellation, and preserving the original deadline when Start is repeated. Connected the engine to the menu bar with a one-second refresh, current state, remaining time, Start/Stop, Settings, and Quit. Focused tests and package build pass; real-device menu bar acceptance remains pending with Issue 01's manual gate.
+- 2026-07-29: Manual validation requested that the menu-bar surface remain open after clicking Stop and dismiss only when focus leaves. Switched `MenuBarExtra` from the native pull-down menu style to the popover-like window style; fresh-bundle interaction retest is pending.
