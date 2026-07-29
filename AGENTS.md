@@ -15,3 +15,10 @@ Use the default local triage vocabulary: `needs-triage`, `needs-info`, `ready-fo
 ### Domain docs
 
 This is a single-context repository with a root `CONTEXT.md` and root `docs/adr/`. See `docs/agents/domain.md`.
+
+### Acceptance handoff
+
+Whenever a change requires manual acceptance, tell the user both:
+
+- what the passing result looks like;
+- the exact steps and values needed to verify it.

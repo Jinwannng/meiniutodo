@@ -37,3 +37,4 @@ Use the same elapsed-away rule for lock, display sleep, and system sleep. Resolv
 ## Comments
 
 - 2026-07-29: Implemented Issue 04. Full XCTest (24/24) and production build pass; fresh-bundle manual validation of Away Grace and sleep/wake behavior remains pending.
+- 2026-07-29: Manual validation found the Settings window clipped the Away Grace current value because the view still had a fixed 220pt height. Removed the fixed height, enabled vertical content sizing, and increased the scene's default height. Full XCTest (24/24) and production build pass; fresh-bundle visual retest is required.

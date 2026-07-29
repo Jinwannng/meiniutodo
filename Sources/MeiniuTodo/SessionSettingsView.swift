@@ -80,7 +80,8 @@ struct SessionSettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(20)
-        .frame(width: 360, height: 220, alignment: .topLeading)
+        .frame(width: 360, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .onChange(of: activationWindow) { _, value in
             sessionModel.updateSettings(activationWindow: value)
         }
