@@ -247,13 +247,16 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
             action: nil,
             keyEquivalent: ""
         )
-        stateItem.image = menuBarIcon(
+        let stateImage = menuBarIcon(
             accessibilityDescription: stateTitle
         )
             ?? NSImage(
                 systemSymbolName: displayedStateSymbol,
                 accessibilityDescription: stateTitle
             )
+        stateImage?.isTemplate = true
+        stateImage?.size = NSSize(width: 16, height: 16)
+        stateItem.image = stateImage
         menu.addItem(stateItem)
         menu.addItem(.separator())
 
