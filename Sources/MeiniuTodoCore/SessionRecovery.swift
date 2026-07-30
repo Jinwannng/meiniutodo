@@ -12,6 +12,7 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
     public let awayGracePeriod: TimeInterval
     public let activityIsActive: Bool
     public let hadAwayGrace: Bool
+    public let usedPassiveSupport: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -25,6 +26,7 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
         case awayGracePeriod
         case activityIsActive
         case hadAwayGrace
+        case usedPassiveSupport
     }
 
     public init(
@@ -38,7 +40,8 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
         duration: TimeInterval,
         awayGracePeriod: TimeInterval,
         activityIsActive: Bool,
-        hadAwayGrace: Bool = false
+        hadAwayGrace: Bool = false,
+        usedPassiveSupport: Bool = false
     ) {
         self.id = id
         self.startedAt = startedAt
@@ -51,6 +54,7 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
         self.awayGracePeriod = awayGracePeriod
         self.activityIsActive = activityIsActive
         self.hadAwayGrace = hadAwayGrace
+        self.usedPassiveSupport = usedPassiveSupport
     }
 
     public init(from decoder: Decoder) throws {
@@ -83,6 +87,10 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
         hadAwayGrace = try container.decodeIfPresent(
             Bool.self,
             forKey: .hadAwayGrace
+        ) ?? false
+        usedPassiveSupport = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .usedPassiveSupport
         ) ?? false
     }
 

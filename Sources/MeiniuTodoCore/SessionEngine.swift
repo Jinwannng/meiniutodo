@@ -32,6 +32,7 @@ public struct SessionConfiguration: Equatable, Sendable {
     public var soundVolume: Double
     public var showsRecentOutcomeMarker: Bool
     public var showsFinalWarning: Bool
+    public var passiveMediaAssistanceEnabled: Bool
 
     public init(
         duration: TimeInterval = 40 * 60,
@@ -45,7 +46,8 @@ public struct SessionConfiguration: Equatable, Sendable {
         soundMode: SessionSoundMode = .systemDefault,
         soundVolume: Double = 0.55,
         showsRecentOutcomeMarker: Bool = true,
-        showsFinalWarning: Bool = true
+        showsFinalWarning: Bool = true,
+        passiveMediaAssistanceEnabled: Bool = false
     ) {
         self.duration = duration
         self.awayGracePeriod = awayGracePeriod
@@ -59,6 +61,7 @@ public struct SessionConfiguration: Equatable, Sendable {
         self.soundVolume = soundVolume
         self.showsRecentOutcomeMarker = showsRecentOutcomeMarker
         self.showsFinalWarning = showsFinalWarning
+        self.passiveMediaAssistanceEnabled = passiveMediaAssistanceEnabled
     }
 
     public static let `default` = Self()
@@ -134,6 +137,7 @@ public enum SessionCommand: Equatable, Sendable {
     case activity(isActive: Bool, at: Date)
     case systemAway(at: Date)
     case systemAvailable(isActive: Bool, at: Date)
+    case passiveEngagement(isPresent: Bool, at: Date)
     case settingsChanged(configuration: SessionConfiguration, at: Date)
 }
 
@@ -187,6 +191,7 @@ public struct SessionEngine: Sendable {
     private var activeSessionStartMode: SessionStartMode?
     private var activeSessionDuration: TimeInterval?
     private var activeSessionHadAwayGrace = false
+    private var activeSessionUsedPassiveSupport = false
 
     public init(configuration: SessionConfiguration = .default) {
         self.configuration = configuration
@@ -224,6 +229,7 @@ public struct SessionEngine: Sendable {
         self.activeSessionDuration = snapshot.duration
         self.activeSessionHadAwayGrace = snapshot.hadAwayGrace
             || snapshot.state == .awayGrace
+        self.activeSessionUsedPassiveSupport = snapshot.usedPassiveSupport
     }
 
     public mutating func handle(_ command: SessionCommand) -> SessionUpdate {
@@ -388,6 +394,22 @@ public struct SessionEngine: Sendable {
 
             return handle(.activity(isActive: true, at: now))
 
+        case .passiveEngagement(let isPresent, let now):
+            guard isPresent, state == .running || state == .awayGrace else {
+                return update(at: now)
+            }
+
+            let current = handle(.advance(to: now))
+            guard current.outcome == nil else { return current }
+
+            activeSessionUsedPassiveSupport = true
+            lastActiveAt = now
+            if state == .awayGrace {
+                state = .running
+                awayDeadline = nil
+            }
+            return update(at: now)
+
         case .settingsChanged(let newConfiguration, let now):
             let activationWindowChanged =
                 newConfiguration.activationWindow != configuration.activationWindow
@@ -433,6 +455,7 @@ public struct SessionEngine: Sendable {
         awayDeadline = nil
         activeAwayGracePeriod = configuration.awayGracePeriod
         activeSessionHadAwayGrace = false
+        activeSessionUsedPassiveSupport = false
         lastActiveAt = now
         activeSessionID = UUID()
         activeSessionStartedAt = start
@@ -470,6 +493,8 @@ public struct SessionEngine: Sendable {
         let continuity: SessionContinuity
         if state == .awayGrace {
             continuity = .awayGraceEnded
+        } else if activeSessionUsedPassiveSupport {
+            continuity = .passiveSupported
         } else if activeSessionHadAwayGrace {
             continuity = .graceRecovered
         } else {
@@ -494,6 +519,7 @@ public struct SessionEngine: Sendable {
         activeSessionStartMode = nil
         activeSessionDuration = nil
         activeSessionHadAwayGrace = false
+        activeSessionUsedPassiveSupport = false
         state = .waiting
         autoStartSuppressed = activityIsActive
         return update(at: now, outcome: outcome, event: event)
@@ -538,7 +564,8 @@ public struct SessionEngine: Sendable {
             duration: duration,
             awayGracePeriod: awayGracePeriod,
             activityIsActive: activityIsActive,
-            hadAwayGrace: activeSessionHadAwayGrace
+            hadAwayGrace: activeSessionHadAwayGrace,
+            usedPassiveSupport: activeSessionUsedPassiveSupport
         )
     }
 

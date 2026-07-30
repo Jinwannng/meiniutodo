@@ -14,26 +14,35 @@ final class SessionModel: ObservableObject {
     @Published private(set) var configuration: SessionConfiguration
     @Published private(set) var reminderStatus: ReminderStatus?
     @Published private(set) var recentOutcome: RecentSessionOutcome?
+    @Published private(set) var passiveEngagementIsSupportingSession = false
 
     private var runtime: SessionRuntime
     private let settingsStore: UserDefaultsSessionSettingsStore
     private let recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore
     private let reminderCoordinator: SessionReminderCoordinator
+    private let passiveEngagementSource: any PassiveEngagementEvidenceSource
     private let signatureSoundPlayer = MeiniuSignatureSoundPlayer()
     private var timer: Timer?
     private var lastActivityIsActive = false
     private var deliveredFeedbackEventIDs: Set<UUID> = []
+    private var lastPassiveEvidenceReadAt: Date?
+    private var cachedPassiveSupport = false
+
+    private static let passiveEvidencePollingInterval: TimeInterval = 15
 
     init(
         settingsStore: UserDefaultsSessionSettingsStore = .init(),
         sessionStore: UserDefaultsSessionStore = .init(),
         recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore = .init(),
+        passiveEngagementSource: any PassiveEngagementEvidenceSource =
+            IOPMPassiveEngagementEvidenceSource(),
         reminderCoordinator: SessionReminderCoordinator = .init(
             client: UserNotificationReminderClient()
         )
     ) {
         self.settingsStore = settingsStore
         self.recentOutcomeStore = recentOutcomeStore
+        self.passiveEngagementSource = passiveEngagementSource
         self.reminderCoordinator = reminderCoordinator
         let configuration = settingsStore.load()
         self.configuration = configuration
@@ -128,6 +137,7 @@ final class SessionModel: ObservableObject {
         lastActivityIsActive = observation.isActive
 
         if let signal = observation.systemSignal {
+            passiveEngagementIsSupportingSession = false
             switch signal {
             case .systemWillSleep,
                  .screensDidSleep,
@@ -148,6 +158,21 @@ final class SessionModel: ObservableObject {
             return
         }
 
+        if !observation.isActive,
+           passiveEngagementSupportsSession(at: observation.observedAt) {
+            passiveEngagementIsSupportingSession = true
+            apply(
+                runtime.handle(
+                    .passiveEngagement(
+                        isPresent: true,
+                        at: observation.observedAt
+                    )
+                )
+            )
+            return
+        }
+
+        passiveEngagementIsSupportingSession = false
         apply(
             runtime.handle(
                 .activity(isActive: observation.isActive, at: observation.observedAt)
@@ -162,6 +187,9 @@ final class SessionModel: ObservableObject {
         settingsStore.save(newConfiguration)
         if !newConfiguration.showsRecentOutcomeMarker {
             clearRecentOutcome()
+        }
+        if !newConfiguration.passiveMediaAssistanceEnabled {
+            resetPassiveEngagement()
         }
         apply(
             runtime.handle(
@@ -213,6 +241,9 @@ final class SessionModel: ObservableObject {
 
     private func apply(_ update: SessionUpdate) {
         self.update = update
+        if !isRunning {
+            resetPassiveEngagement()
+        }
         if update.state == .running, update.outcome == nil {
             lastOutcome = nil
         }
@@ -271,6 +302,30 @@ final class SessionModel: ObservableObject {
         var configuration = configuration
         configuration.endRemindersEnabled = enabled
         updateSettings(configuration)
+    }
+
+    private func passiveEngagementSupportsSession(at now: Date) -> Bool {
+        guard configuration.passiveMediaAssistanceEnabled, isRunning else {
+            return false
+        }
+
+        if let lastPassiveEvidenceReadAt,
+           now.timeIntervalSince(lastPassiveEvidenceReadAt)
+                < Self.passiveEvidencePollingInterval {
+            return cachedPassiveSupport
+        }
+
+        lastPassiveEvidenceReadAt = now
+        cachedPassiveSupport = passiveEngagementSource
+            .currentEvidence()
+            .supportsSessionContinuity
+        return cachedPassiveSupport
+    }
+
+    private func resetPassiveEngagement() {
+        passiveEngagementIsSupportingSession = false
+        lastPassiveEvidenceReadAt = nil
+        cachedPassiveSupport = false
     }
 
     private static func format(remaining: TimeInterval) -> String {

@@ -300,6 +300,8 @@ public enum SessionSettingsKey {
     public static let showsRecentOutcomeMarker =
         "meiniuTodo.feedback.showsRecentOutcomeMarker"
     public static let showsFinalWarning = "meiniuTodo.feedback.showsFinalWarning"
+    public static let passiveMediaAssistanceEnabled =
+        "meiniuTodo.experimental.passiveMediaAssistanceEnabled"
 }
 
 public struct UserDefaultsSessionSettingsStore {
@@ -360,6 +362,10 @@ public struct UserDefaultsSessionSettingsStore {
             showsFinalWarning: storedBool(
                 forKey: SessionSettingsKey.showsFinalWarning,
                 default: defaultsConfiguration.showsFinalWarning
+            ),
+            passiveMediaAssistanceEnabled: storedBool(
+                forKey: SessionSettingsKey.passiveMediaAssistanceEnabled,
+                default: defaultsConfiguration.passiveMediaAssistanceEnabled
             )
         ).validated()
     }
@@ -410,6 +416,10 @@ public struct UserDefaultsSessionSettingsStore {
         defaults.set(
             configuration.showsFinalWarning,
             forKey: SessionSettingsKey.showsFinalWarning
+        )
+        defaults.set(
+            configuration.passiveMediaAssistanceEnabled,
+            forKey: SessionSettingsKey.passiveMediaAssistanceEnabled
         )
     }
 

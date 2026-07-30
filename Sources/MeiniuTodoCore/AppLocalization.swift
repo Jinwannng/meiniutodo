@@ -71,6 +71,9 @@ public enum AppTextKey: Sendable {
     case language
     case launchAtLogin
     case activityPrivacyNote
+    case passiveMediaAssistance
+    case passiveMediaAssistanceNote
+    case passiveMediaSupporting
     case howItWorks
     case requestingNotificationPermission
     case notificationsDisabled
@@ -423,6 +426,13 @@ public struct AppLocalization: Equatable, Sendable {
         case .activityPrivacyNote:
             return "Activity means recent keyboard, mouse, or scroll input. "
                 + "Only elapsed time is checked; input content is never recorded."
+        case .passiveMediaAssistance:
+            return "Experimental passive-media assistance"
+        case .passiveMediaAssistanceNote:
+            return "During a Session only, aggregate display-sleep prevention "
+                + "may support continuity. It never starts a Session or reads app identity."
+        case .passiveMediaSupporting:
+            return "Passive media is supporting this Session"
         case .howItWorks: return "How MeiniuTodo works"
         case .requestingNotificationPermission:
             return "Requesting notification permission…"
@@ -475,6 +485,11 @@ public struct AppLocalization: Equatable, Sendable {
         case .activityPrivacyNote:
             return "活动指最近的键盘、鼠标或滚动输入。"
                 + "应用只检查经过时间，绝不会记录输入内容。"
+        case .passiveMediaAssistance: return "实验性被动媒体辅助"
+        case .passiveMediaAssistanceNote:
+            return "仅在专注进行中，系统级“阻止显示器休眠”状态可辅助连续性判断；"
+                + "它不会启动专注，也不会读取 App 身份。"
+        case .passiveMediaSupporting: return "被动媒体正在辅助本次专注"
         case .howItWorks: return "MeiniuTodo 的工作方式"
         case .requestingNotificationPermission: return "正在请求通知权限…"
         case .notificationsDisabled: return "通知已在系统设置中关闭。"

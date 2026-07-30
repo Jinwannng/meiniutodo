@@ -276,6 +276,25 @@ struct SessionSettingsTabsView: View {
             }
 
             panelNote(languageModel.text[.activityPrivacyNote])
+
+            Divider()
+
+            Toggle(
+                languageModel.text[.passiveMediaAssistance],
+                isOn: boolBinding(\.passiveMediaAssistanceEnabled)
+            )
+            .toggleStyle(.checkbox)
+
+            if sessionModel.passiveEngagementIsSupportingSession {
+                Label(
+                    languageModel.text[.passiveMediaSupporting],
+                    systemImage: "play.display"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            panelNote(languageModel.text[.passiveMediaAssistanceNote])
         }
     }
 

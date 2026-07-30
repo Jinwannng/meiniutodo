@@ -17,6 +17,7 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertEqual(configuration.soundVolume, 0.55)
         XCTAssertTrue(configuration.showsRecentOutcomeMarker)
         XCTAssertTrue(configuration.showsFinalWarning)
+        XCTAssertFalse(configuration.passiveMediaAssistanceEnabled)
     }
 
     func testSettingsStoreUsesDefaultsAndPersistsChanges() {
@@ -43,7 +44,8 @@ final class SessionSettingsTests: XCTestCase {
             soundMode: .meiniuSignature,
             soundVolume: 0.8,
             showsRecentOutcomeMarker: false,
-            showsFinalWarning: false
+            showsFinalWarning: false,
+            passiveMediaAssistanceEnabled: true
         )
         store.save(changed)
 

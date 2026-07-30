@@ -23,6 +23,35 @@ final class SessionRecoveryTests: XCTestCase {
         XCTAssertNil(restored.update.outcome)
     }
 
+    func testRelaunchPreservesPassiveSupportedContinuity() {
+        let store = InMemorySessionStore()
+        let start = Date(timeIntervalSince1970: 100)
+        var original = SessionRuntime(
+            configuration: SessionConfiguration(duration: 60),
+            store: store,
+            now: start
+        )
+        _ = original.handle(.start(at: start))
+        _ = original.handle(
+            .passiveEngagement(
+                isPresent: true,
+                at: start.addingTimeInterval(10)
+            )
+        )
+
+        var restored = SessionRuntime(
+            configuration: .default,
+            store: store,
+            now: start.addingTimeInterval(20)
+        )
+        let completion = restored.handle(
+            .advance(to: start.addingTimeInterval(60))
+        )
+
+        XCTAssertEqual(completion.outcome, .completed)
+        XCTAssertEqual(completion.event?.continuity, .passiveSupported)
+    }
+
     func testRelaunchRestoresAwayGraceWithOriginalDeadlines() {
         let store = InMemorySessionStore()
         let start = Date(timeIntervalSince1970: 100)

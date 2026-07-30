@@ -117,6 +117,14 @@ final class AppLocalizationTests: XCTestCase {
             english.soundMode(.meiniuSignature),
             "Meiniu signature"
         )
+        XCTAssertEqual(
+            english[.passiveMediaAssistance],
+            "Experimental passive-media assistance"
+        )
+        XCTAssertEqual(
+            chinese[.passiveMediaAssistance],
+            "实验性被动媒体辅助"
+        )
     }
 
     func testEndCopyRotationIsDeterministicAndFactual() {
