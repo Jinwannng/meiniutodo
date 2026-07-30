@@ -24,10 +24,10 @@ private struct SessionHUDView: View {
     var body: some View {
         surface
             .shadow(
-                color: Color.black.opacity(0.14),
-                radius: 9,
+                color: Color.black.opacity(0.08),
+                radius: 14,
                 x: 0,
-                y: 4
+                y: 3
             )
             .padding(8)
             .frame(width: 280, height: 72)
