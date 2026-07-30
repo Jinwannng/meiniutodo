@@ -316,6 +316,10 @@ final class SessionHUDController {
         let reduceMotion =
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let wasVisible = panel.isVisible
+        let motion = SessionHUDMotion.frames(
+            around: finalFrame,
+            position: sessionModel.configuration.hudPosition
+        )
 
         visibleSequence = presentation.sequence
         dismissTimer?.invalidate()
@@ -325,7 +329,7 @@ final class SessionHUDController {
         if !wasVisible {
             panel.alphaValue = 0
             panel.setFrame(
-                reduceMotion ? finalFrame : scaledFrame(finalFrame, scale: 0.96),
+                reduceMotion ? finalFrame : motion.initial,
                 display: false
             )
             panel.orderFrontRegardless()
@@ -348,6 +352,7 @@ final class SessionHUDController {
                 self.reveal(
                     panel,
                     to: finalFrame,
+                    via: motion.overshoot,
                     duration: animationDuration,
                     sequence: sequence
                 )
@@ -363,17 +368,39 @@ final class SessionHUDController {
     private func reveal(
         _ panel: SessionHUDPanel,
         to finalFrame: NSRect,
+        via overshootFrame: NSRect,
         duration: TimeInterval,
         sequence: UInt
     ) {
         guard visibleSequence == sequence else { return }
 
         revealTimer = nil
+        guard duration > 0 else {
+            panel.alphaValue = 1
+            panel.setFrame(finalFrame, display: true)
+            return
+        }
+
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = duration
+            context.duration = duration * 0.68
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
-            panel.animator().setFrame(finalFrame, display: true)
+            panel.animator().setFrame(overshootFrame, display: true)
+        } completionHandler: { [weak self, weak panel] in
+            Task { @MainActor [weak self, weak panel] in
+                guard let self,
+                      let panel,
+                      self.visibleSequence == sequence else {
+                    return
+                }
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = duration * 0.32
+                    context.timingFunction = CAMediaTimingFunction(
+                        name: .easeInEaseOut
+                    )
+                    panel.animator().setFrame(finalFrame, display: true)
+                }
+            }
         }
     }
 
@@ -403,9 +430,13 @@ final class SessionHUDController {
         let reduceMotion =
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let finalFrame = panel.frame
+        let motion = SessionHUDMotion.frames(
+            around: finalFrame,
+            position: sessionModel.configuration.hudPosition
+        )
         let dismissedFrame = reduceMotion
             ? finalFrame
-            : scaledFrame(finalFrame.offsetBy(dx: 0, dy: -6), scale: 0.98)
+            : motion.exit
 
         NSAnimationContext.runAnimationGroup { context in
             context.duration = reduceMotion ? 0 : 0.20
@@ -513,19 +544,5 @@ final class SessionHUDController {
         }
 
         return NSScreen.main ?? NSScreen.screens[0]
-    }
-
-    private func scaledFrame(
-        _ frame: NSRect,
-        scale: CGFloat
-    ) -> NSRect {
-        let width = frame.width * scale
-        let height = frame.height * scale
-        return NSRect(
-            x: frame.midX - width / 2,
-            y: frame.midY - height / 2,
-            width: width,
-            height: height
-        )
     }
 }

@@ -58,4 +58,28 @@ final class SessionHUDPlacementTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(hudFrame.minY, screenFrame.minY)
         XCTAssertLessThanOrEqual(hudFrame.maxY, screenFrame.maxY)
     }
+
+    func testMotionApproachesHUDFromItsConfiguredScreenEdge() {
+        let finalFrame = CGRect(x: 550, y: 96, width: 280, height: 72)
+
+        let bottom = SessionHUDMotion.frames(
+            around: finalFrame,
+            position: .bottom
+        )
+        let top = SessionHUDMotion.frames(
+            around: finalFrame,
+            position: .top
+        )
+
+        XCTAssertLessThan(bottom.initial.midY, finalFrame.midY)
+        XCTAssertGreaterThan(bottom.overshoot.midY, finalFrame.midY)
+        XCTAssertGreaterThan(top.initial.midY, finalFrame.midY)
+        XCTAssertLessThan(top.overshoot.midY, finalFrame.midY)
+        XCTAssertLessThan(bottom.initial.width, finalFrame.width)
+        XCTAssertGreaterThan(bottom.overshoot.width, finalFrame.width)
+        XCTAssertLessThanOrEqual(
+            abs(bottom.initial.midY - finalFrame.midY),
+            8
+        )
+    }
 }
