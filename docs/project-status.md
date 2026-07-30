@@ -22,7 +22,7 @@ MeiniuTodo `0.5.0` 已完成 0.4 Explainable Autopilot、0.5 Calm Controls
 | 0.3 Meiniu Signal | 已完成 | 统一事件反馈、HUD、声音、通知、最近结果 |
 | 0.4 Explainable Autopilot | 已完成 | 状态解释、streak、return receipt、Extend |
 | 0.5 Calm Controls | 已完成 | 预设、URL scheme、今日摘要、HUD 设置 |
-| 0.5.0 自动验证 | 已完成 | 99 tests、Release build、签名、启动 smoke |
+| 0.5.0 自动验证 | 已完成 | 100 tests、Release build、签名、启动 smoke |
 | 0.5.0 人工验收 | 待验收 | 见顶部固定的当前验收文档 |
 
 ## 产品契约
@@ -49,7 +49,7 @@ MeiniuTodo `0.5.0` 已完成 0.4 Explainable Autopilot、0.5 Calm Controls
 
 ## 当前验证记录
 
-- `swift test`：99/99 通过。
+- `swift test`：100/100 通过。
 - `./scripts/build-app.sh`：Release 构建通过。
 - bundle：`0.5.0 (5)`。
 - ad-hoc code signature：有效。
