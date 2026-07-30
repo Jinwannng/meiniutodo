@@ -1,3 +1,4 @@
+import AppKit
 import MeiniuTodoCore
 import SwiftUI
 
@@ -36,21 +37,35 @@ struct SessionSettingsTabsView: View {
             .pickerStyle(.segmented)
             .frame(maxWidth: .infinity)
 
-            GroupBox {
-                Group {
-                    switch selectedTab {
-                    case .timing:
-                        timingSettings
-                    case .settings:
-                        generalSettings
-                    case .activity:
-                        activityStatus
-                    }
+            Group {
+                switch selectedTab {
+                case .timing:
+                    timingSettings
+                case .settings:
+                    generalSettings
+                case .activity:
+                    activityStatus
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(4)
             }
-            .frame(height: 224)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(12)
+            .background(
+                Color(nsColor: .controlBackgroundColor),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        Color.primary.opacity(0.12),
+                        lineWidth: 1
+                    )
+            }
+            .shadow(
+                color: Color.black.opacity(0.06),
+                radius: 3,
+                x: 0,
+                y: 1
+            )
         }
         .frame(maxWidth: .infinity)
     }
@@ -91,8 +106,6 @@ struct SessionSettingsTabsView: View {
             ) { value in
                 updateConfiguration { $0.awayGracePeriod = value }
             }
-
-            Spacer(minLength: 0)
         }
     }
 
@@ -166,8 +179,6 @@ struct SessionSettingsTabsView: View {
                     )
                     .lineLimit(2)
             }
-
-            Spacer(minLength: 0)
         }
         .toggleStyle(.checkbox)
     }
@@ -204,8 +215,6 @@ struct SessionSettingsTabsView: View {
             }
 
             panelNote(languageModel.text[.activityPrivacyNote])
-
-            Spacer(minLength: 0)
         }
     }
 

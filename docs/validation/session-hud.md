@@ -5,17 +5,16 @@ This protocol verifies Issues 09 and 10 on a real Mac. Run the freshly built
 
 ## Passing appearance
 
-- Started HUD: a green hierarchical containerless timer symbol with localized
-  “Session Started” / “专注已开始” copy.
-- Completed HUD: a blue hierarchical checkmark with factual localized copy,
-  such as “This Session lasted 40 minutes.” / “本次专注共 40 分钟。”
-- Away HUD: an orange hierarchical `figure.walk` symbol with distinct factual
-  localized copy, such as “Session Ended While Away” / “本次专注因离开结束”。
-- Cancelled HUD: a neutral hierarchical xmark symbol with localized
-  “Session Cancelled” / “专注已取消” copy.
-- The surface is compact, translucent, state-tinted, and continuously rounded;
-  the status color is integrated into the glass surface rather than isolated in
-  a separate circular badge.
+- Started HUD: a white containerless timer symbol on a fully green surface with
+  localized “Session Started” / “专注已开始” copy.
+- Completed HUD: a white checkmark on a fully blue surface with factual
+  localized “Session Completed” / “专注已完成” copy.
+- Away HUD: a white `figure.walk` symbol on a fully orange surface with
+  distinct localized “Session Ended While Away” / “本次专注因离开结束” copy.
+- Cancelled HUD: the same timer foundation as Started, with an overlaid xmark,
+  on a fully red surface with localized “Session Cancelled” / “专注已取消” copy.
+- The surface is compact, continuously rounded, and filled edge-to-edge with
+  the state color. Each HUD shows one centered title line with no detail note.
 - The HUD is horizontally centered near the bottom of the active display,
   above the conventional bottom-Dock region.
 - The HUD never takes focus, blocks pointer input, or moves/closes an open menu
@@ -34,7 +33,8 @@ This protocol verifies Issues 09 and 10 on a real Mac. Run the freshly built
    app behind it. Confirm the HUD does not intercept input.
 6. Select Stop Session / 停止专注.
 7. Confirm exactly one visually distinct cancelled HUD replaces or follows the
-   started HUD and disappears automatically.
+   started HUD, uses the timer-derived cancel symbol and red surface, and
+   disappears automatically.
 8. Disable the HUD setting and repeat Start and Stop. Confirm neither action
    displays a HUD and Session behavior remains unchanged.
 9. Re-enable the setting, quit and relaunch the app, and confirm it remains
@@ -85,7 +85,7 @@ Repeat one Start and Stop under each configuration:
 Passing behavior:
 
 - Text and symbols remain readable and the HUD boundary remains visible.
-- Reduce Transparency uses an opaque system background.
+- Reduce Transparency uses an opaque state-colored surface.
 - Reduce Motion uses fade-only presentation without scale or movement.
 - Started and cancelled remain distinguishable without relying on color alone.
 
@@ -106,7 +106,10 @@ Passing behavior:
 
 1. Keep the popover open while starting and stopping.
 2. Confirm the popover does not move, resize, close, or lose its selected tab.
-3. Confirm Running shows only the countdown in both English and Chinese.
-4. Disable “Show remaining time in menu bar”.
-5. Confirm Running then shows only the timer icon, while the popover and
+3. In both Light and Dark appearances, open each tab and confirm the content
+   panel has a visible boundary and the popover contracts to the tab content
+   without a large empty region below it.
+4. Confirm Running shows only the countdown in both English and Chinese.
+5. Disable “Show remaining time in menu bar”.
+6. Confirm Running then shows only the timer icon, while the popover and
    right-click menu retain the full localized state label.

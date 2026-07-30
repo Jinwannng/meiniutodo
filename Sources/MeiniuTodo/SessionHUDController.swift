@@ -17,82 +17,61 @@ private struct SessionHUDView: View {
     private var reduceTransparency
 
     private let shape = RoundedRectangle(
-        cornerRadius: 18,
+        cornerRadius: 15,
         style: .continuous
     )
 
     var body: some View {
-        glassSurface
+        fullColorSurface
             .overlay {
                 shape.strokeBorder(
-                    tint.opacity(reduceTransparency ? 0.52 : 0.38),
-                    lineWidth: 0.8
+                    Color.white.opacity(reduceTransparency ? 0.34 : 0.24),
+                    lineWidth: 1
                 )
             }
             .shadow(
-                color: Color.black.opacity(0.24),
-                radius: 16,
+                color: Color.black.opacity(0.22),
+                radius: 12,
                 x: 0,
-                y: 8
+                y: 6
             )
-            .padding(10)
-            .frame(width: 300, height: 92)
+            .padding(8)
+            .frame(width: 280, height: 72)
             .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private var glassSurface: some View {
-        if reduceTransparency {
-            content
-                .background(
-                    Color(nsColor: .windowBackgroundColor),
-                    in: shape
+    private var fullColorSurface: some View {
+        ZStack {
+            shape.fill(tint)
+
+            if !reduceTransparency {
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.10),
+                            Color.black.opacity(0.10),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                 )
-                .overlay {
-                    shape.fill(tint.opacity(0.24))
-                }
-        } else if #available(macOS 26.0, *) {
+            }
+
             content
-                .glassEffect(
-                    .regular.tint(tint.opacity(0.28)),
-                    in: shape
-                )
-                .overlay {
-                    shape.fill(tint.opacity(0.08))
-                }
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .overlay {
-                    shape.fill(tint.opacity(0.18))
-                }
         }
     }
 
     private var content: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbolName)
-                .font(.system(size: 24, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
+        HStack(spacing: 10) {
+            statusIcon
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(localized.title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.primary)
-
-                Text(localized.detail)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
+            Text(localized.title)
+                .font(.system(size: 15.5, weight: .semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .padding(.horizontal, 16)
     }
 
     private var localized: LocalizedSessionHUD {
@@ -102,36 +81,55 @@ private struct SessionHUDView: View {
         )
     }
 
-    private var symbolName: String {
+    @ViewBuilder
+    private var statusIcon: some View {
         switch presentation.kind {
         case .started:
-            return "timer"
+            baseIcon("timer")
         case .completed:
-            return "checkmark"
+            baseIcon("checkmark")
         case .away:
-            return "figure.walk"
+            baseIcon("figure.walk")
         case .cancelled:
-            return "xmark"
+            ZStack(alignment: .bottomTrailing) {
+                baseIcon("timer")
+
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundStyle(.white)
+                    .padding(2)
+                    .background(tint, in: RoundedRectangle(cornerRadius: 3))
+                    .offset(x: 2, y: 2)
+            }
+            .frame(width: 28, height: 28)
         }
+    }
+
+    private func baseIcon(_ symbolName: String) -> some View {
+        Image(systemName: symbolName)
+            .font(.system(size: 23, weight: .semibold))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
     }
 
     private var tint: Color {
         switch presentation.kind {
         case .started:
-            return .green
+            return Color(nsColor: .systemGreen)
         case .completed:
-            return .blue
+            return Color(nsColor: .systemBlue)
         case .away:
-            return .orange
+            return Color(nsColor: .systemOrange)
         case .cancelled:
-            return .secondary
+            return Color(nsColor: .systemRed)
         }
     }
 }
 
 @MainActor
 final class SessionHUDController {
-    private static let hudSize = NSSize(width: 300, height: 92)
+    private static let hudSize = NSSize(width: 280, height: 72)
 
     private let sessionModel: SessionModel
     private let languageModel: AppLanguageModel
