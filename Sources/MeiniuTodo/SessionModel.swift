@@ -34,6 +34,7 @@ final class SessionModel: ObservableObject {
     private var cachedPassiveSupport = false
     private var activityStreakTracker = ActivityStreakTracker()
     private var pendingReturnReceipt: AwayReturnReceipt?
+    private var notificationDeliveryRequestID = 0
 
     private static let passiveEvidencePollingInterval: TimeInterval = 15
 
@@ -239,10 +240,17 @@ final class SessionModel: ObservableObject {
         )
     }
 
-    func setEndRemindersEnabled(_ enabled: Bool) {
-        guard enabled else {
+    func setNotificationDelivery(
+        _ delivery: SessionNotificationDelivery
+    ) {
+        notificationDeliveryRequestID &+= 1
+        let requestID = notificationDeliveryRequestID
+
+        guard delivery == .notificationCenter else {
             reminderStatus = nil
-            updateEndReminderSetting(false)
+            updateSettings(
+                configuration.applying(notificationDelivery: .hud)
+            )
             return
         }
 
@@ -250,7 +258,14 @@ final class SessionModel: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             let authorized = await reminderCoordinator.enable()
-            updateEndReminderSetting(authorized)
+            guard requestID == notificationDeliveryRequestID else { return }
+            updateSettings(
+                configuration.applying(
+                    notificationDelivery: authorized
+                        ? .notificationCenter
+                        : .hud
+                )
+            )
             reminderStatus = authorized
                 ? nil
                 : .notificationsDisabled
@@ -351,12 +366,6 @@ final class SessionModel: ObservableObject {
                 soundEnabled: feedback.sound == .default
             )
         }
-    }
-
-    private func updateEndReminderSetting(_ enabled: Bool) {
-        var configuration = configuration
-        configuration.endRemindersEnabled = enabled
-        updateSettings(configuration)
     }
 
     private func passiveEngagementSupportsSession(at now: Date) -> Bool {

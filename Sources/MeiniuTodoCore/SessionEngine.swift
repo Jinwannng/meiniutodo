@@ -38,6 +38,11 @@ public enum SessionHUDDuration: String, CaseIterable, Codable, Equatable, Sendab
     }
 }
 
+public enum SessionNotificationDelivery: String, CaseIterable, Codable, Equatable, Sendable {
+    case hud
+    case notificationCenter
+}
+
 public struct SessionConfiguration: Equatable, Sendable {
     public var duration: TimeInterval
     public var awayGracePeriod: TimeInterval
@@ -54,6 +59,7 @@ public struct SessionConfiguration: Equatable, Sendable {
     public var passiveMediaAssistanceEnabled: Bool
     public var hudPosition: SessionHUDPosition
     public var hudDuration: SessionHUDDuration
+    public var notificationDelivery: SessionNotificationDelivery
 
     public init(
         duration: TimeInterval = 40 * 60,
@@ -70,7 +76,8 @@ public struct SessionConfiguration: Equatable, Sendable {
         showsFinalWarning: Bool = true,
         passiveMediaAssistanceEnabled: Bool = false,
         hudPosition: SessionHUDPosition = .bottom,
-        hudDuration: SessionHUDDuration = .standard
+        hudDuration: SessionHUDDuration = .standard,
+        notificationDelivery: SessionNotificationDelivery = .hud
     ) {
         self.duration = duration
         self.awayGracePeriod = awayGracePeriod
@@ -87,6 +94,7 @@ public struct SessionConfiguration: Equatable, Sendable {
         self.passiveMediaAssistanceEnabled = passiveMediaAssistanceEnabled
         self.hudPosition = hudPosition
         self.hudDuration = hudDuration
+        self.notificationDelivery = notificationDelivery
     }
 
     public static let `default` = Self()

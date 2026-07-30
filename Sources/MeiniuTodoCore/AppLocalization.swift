@@ -58,6 +58,7 @@ public enum AppTextKey: Sendable {
     case autoStart
     case showRemainingTime
     case showSessionHUD
+    case notificationDelivery
     case showAutomaticStartHUD
     case hudPosition
     case hudDuration
@@ -220,6 +221,17 @@ public struct AppLocalization: Equatable, Sendable {
         case (.simplifiedChinese, .short): return "短"
         case (.simplifiedChinese, .standard): return "标准"
         case (.simplifiedChinese, .long): return "长"
+        }
+    }
+
+    public func notificationDelivery(
+        _ delivery: SessionNotificationDelivery
+    ) -> String {
+        switch (language, delivery) {
+        case (.english, .hud): return "HUD"
+        case (.english, .notificationCenter): return "Notification Center"
+        case (.simplifiedChinese, .hud): return "HUD"
+        case (.simplifiedChinese, .notificationCenter): return "通知中心"
         }
     }
 
@@ -526,6 +538,7 @@ public struct AppLocalization: Equatable, Sendable {
         case .autoStart: return "Start Sessions automatically"
         case .showRemainingTime: return "Show remaining time in menu bar"
         case .showSessionHUD: return "Show Session HUD"
+        case .notificationDelivery: return "Notifications"
         case .showAutomaticStartHUD: return "Show automatic start HUD"
         case .hudPosition: return "HUD position"
         case .hudDuration: return "HUD duration"
@@ -589,6 +602,7 @@ public struct AppLocalization: Equatable, Sendable {
         case .autoStart: return "自动开始专注"
         case .showRemainingTime: return "在菜单栏显示剩余时间"
         case .showSessionHUD: return "显示专注 HUD"
+        case .notificationDelivery: return "通知方式"
         case .showAutomaticStartHUD: return "显示自动开始 HUD"
         case .hudPosition: return "HUD 位置"
         case .hudDuration: return "HUD 展示时长"

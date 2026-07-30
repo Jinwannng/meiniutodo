@@ -173,7 +173,6 @@ private struct SessionHUDView: View {
 @MainActor
 final class SessionHUDController {
     private static let hudSize = NSSize(width: 280, height: 72)
-    private static let initialRevealDelay: TimeInterval = 0.08
 
     private let sessionModel: SessionModel
     private let languageModel: AppLanguageModel
@@ -181,7 +180,6 @@ final class SessionHUDController {
     private var coordinator: SessionHUDCoordinator
     private var panel: SessionHUDPanel?
     private var dismissTimer: Timer?
-    private var revealTimer: Timer?
     private var sessionObservation: AnyCancellable?
     private var returnReceiptObservation: AnyCancellable?
     private var settingsObservation: AnyCancellable?
@@ -208,7 +206,6 @@ final class SessionHUDController {
 
     deinit {
         dismissTimer?.invalidate()
-        revealTimer?.invalidate()
     }
 
     func noteMenuBarInteraction(on screen: NSScreen?) {
@@ -316,91 +313,50 @@ final class SessionHUDController {
         let reduceMotion =
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let wasVisible = panel.isVisible
-        let motion = SessionHUDMotion.frames(
-            around: finalFrame,
-            position: sessionModel.configuration.hudPosition
-        )
 
         visibleSequence = presentation.sequence
         dismissTimer?.invalidate()
-        revealTimer?.invalidate()
-        revealTimer = nil
+        panel.contentView?.layer?.removeAllAnimations()
+        panel.alphaValue = 1
+        panel.setFrame(finalFrame, display: false)
 
         if !wasVisible {
-            panel.alphaValue = 0
-            panel.setFrame(
-                reduceMotion ? finalFrame : motion.initial,
-                display: false
-            )
             panel.orderFrontRegardless()
             panel.contentView?.displayIfNeeded()
         }
 
-        let revealDelay = wasVisible || reduceMotion
-            ? 0
-            : Self.initialRevealDelay
-        let sequence = presentation.sequence
-        let animationDuration = reduceMotion
-            ? 0
-            : (wasVisible ? 0.12 : 0.22)
-        let revealTimer = Timer(
-            timeInterval: revealDelay,
-            repeats: false
-        ) { [weak self, weak panel] _ in
-            Task { @MainActor [weak self, weak panel] in
-                guard let self, let panel else { return }
-                self.reveal(
-                    panel,
-                    to: finalFrame,
-                    via: motion.overshoot,
-                    duration: animationDuration,
-                    sequence: sequence
-                )
-            }
+        if !reduceMotion {
+            animatePresentation(in: panel, fadesIn: !wasVisible)
         }
-        RunLoop.main.add(revealTimer, forMode: .common)
-        self.revealTimer = revealTimer
 
         scheduleDismissal(for: presentation)
         self.panel = panel
     }
 
-    private func reveal(
-        _ panel: SessionHUDPanel,
-        to finalFrame: NSRect,
-        via overshootFrame: NSRect,
-        duration: TimeInterval,
-        sequence: UInt
+    private func animatePresentation(
+        in panel: SessionHUDPanel,
+        fadesIn: Bool
     ) {
-        guard visibleSequence == sequence else { return }
+        guard let layer = panel.contentView?.layer else { return }
+        let profile = SessionHUDMotion.profile
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = profile.scales.map { NSNumber(value: $0) }
+        scale.keyTimes = profile.keyTimes.map { NSNumber(value: $0) }
+        scale.duration = profile.duration
+        scale.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeOut),
+        ]
+        layer.add(scale, forKey: "meiniuTodo.hud.present.scale")
 
-        revealTimer = nil
-        guard duration > 0 else {
-            panel.alphaValue = 1
-            panel.setFrame(finalFrame, display: true)
-            return
-        }
-
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = duration * 0.68
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
-            panel.animator().setFrame(overshootFrame, display: true)
-        } completionHandler: { [weak self, weak panel] in
-            Task { @MainActor [weak self, weak panel] in
-                guard let self,
-                      let panel,
-                      self.visibleSequence == sequence else {
-                    return
-                }
-                NSAnimationContext.runAnimationGroup { context in
-                    context.duration = duration * 0.32
-                    context.timingFunction = CAMediaTimingFunction(
-                        name: .easeInEaseOut
-                    )
-                    panel.animator().setFrame(finalFrame, display: true)
-                }
-            }
+        if fadesIn {
+            let opacity = CABasicAnimation(keyPath: "opacity")
+            opacity.fromValue = 0
+            opacity.toValue = 1
+            opacity.duration = profile.duration * 0.42
+            opacity.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            layer.add(opacity, forKey: "meiniuTodo.hud.present.opacity")
         }
     }
 
@@ -429,22 +385,22 @@ final class SessionHUDController {
 
         let reduceMotion =
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let finalFrame = panel.frame
-        let motion = SessionHUDMotion.frames(
-            around: finalFrame,
-            position: sessionModel.configuration.hudPosition
-        )
-        let dismissedFrame = reduceMotion
-            ? finalFrame
-            : motion.exit
+        let profile = SessionHUDMotion.profile
+        if !reduceMotion, let layer = panel.contentView?.layer {
+            let scale = CABasicAnimation(keyPath: "transform.scale")
+            scale.fromValue = 1
+            scale.toValue = profile.exitScale
+            scale.duration = profile.exitDuration
+            scale.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            layer.add(scale, forKey: "meiniuTodo.hud.dismiss.scale")
+        }
 
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = reduceMotion ? 0 : 0.20
+            context.duration = reduceMotion ? 0 : profile.exitDuration
             context.timingFunction = CAMediaTimingFunction(
                 name: .easeIn
             )
             panel.animator().alphaValue = 0
-            panel.animator().setFrame(dismissedFrame, display: true)
         } completionHandler: { [weak self, weak panel] in
             Task { @MainActor [weak self, weak panel] in
                 guard self?.visibleSequence == sequence else { return }
@@ -457,8 +413,7 @@ final class SessionHUDController {
     private func dismissImmediately() {
         dismissTimer?.invalidate()
         dismissTimer = nil
-        revealTimer?.invalidate()
-        revealTimer = nil
+        panel?.contentView?.layer?.removeAllAnimations()
         panel?.orderOut(nil)
         panel?.alphaValue = 0
         visibleSequence = nil
@@ -491,6 +446,7 @@ final class SessionHUDController {
                 text: languageModel.text
             )
         )
+        panel.contentView?.wantsLayer = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false

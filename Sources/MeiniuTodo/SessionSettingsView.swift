@@ -138,39 +138,59 @@ struct SessionSettingsTabsView: View {
                 isOn: boolBinding(\.showsRemainingTime)
             )
 
-            Toggle(
-                languageModel.text[.showSessionHUD],
-                isOn: boolBinding(\.showsSessionHUD)
-            )
-
-            Toggle(
-                languageModel.text[.showAutomaticStartHUD],
-                isOn: boolBinding(\.showsAutomaticStartHUD)
-            )
-
             enumPicker(
-                title: languageModel.text[.hudPosition],
+                title: languageModel.text[.notificationDelivery],
                 selection: Binding(
-                    get: { sessionModel.configuration.hudPosition },
-                    set: { position in
-                        updateConfiguration { $0.hudPosition = position }
-                    }
+                    get: { sessionModel.configuration.notificationDelivery },
+                    set: { sessionModel.setNotificationDelivery($0) }
                 ),
-                values: SessionHUDPosition.allCases,
-                label: languageModel.text.hudPosition
+                values: SessionNotificationDelivery.allCases,
+                label: languageModel.text.notificationDelivery
             )
 
-            enumPicker(
-                title: languageModel.text[.hudDuration],
-                selection: Binding(
-                    get: { sessionModel.configuration.hudDuration },
-                    set: { duration in
-                        updateConfiguration { $0.hudDuration = duration }
-                    }
-                ),
-                values: SessionHUDDuration.allCases,
-                label: languageModel.text.hudDuration
-            )
+            if sessionModel.configuration.notificationDelivery == .hud {
+                Toggle(
+                    languageModel.text[.showAutomaticStartHUD],
+                    isOn: boolBinding(\.showsAutomaticStartHUD)
+                )
+
+                enumPicker(
+                    title: languageModel.text[.hudPosition],
+                    selection: Binding(
+                        get: { sessionModel.configuration.hudPosition },
+                        set: { position in
+                            updateConfiguration { $0.hudPosition = position }
+                        }
+                    ),
+                    values: SessionHUDPosition.allCases,
+                    label: languageModel.text.hudPosition
+                )
+
+                enumPicker(
+                    title: languageModel.text[.hudDuration],
+                    selection: Binding(
+                        get: { sessionModel.configuration.hudDuration },
+                        set: { duration in
+                            updateConfiguration { $0.hudDuration = duration }
+                        }
+                    ),
+                    values: SessionHUDDuration.allCases,
+                    label: languageModel.text.hudDuration
+                )
+            }
+
+            if let reminderStatus = sessionModel.reminderStatus {
+                Text(reminderStatusText(reminderStatus))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if sessionModel.configuration.notificationDelivery
+                        == .notificationCenter {
+                Text(languageModel.text[.reminderHelp])
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             Toggle(
                 languageModel.text[.recentOutcomeMarker],
@@ -231,22 +251,6 @@ struct SessionSettingsTabsView: View {
                         .buttonStyle(.borderless)
                     }
                 }
-            }
-
-            Toggle(
-                languageModel.text[.enableEndReminders],
-                isOn: Binding(
-                    get: { sessionModel.configuration.endRemindersEnabled },
-                    set: { sessionModel.setEndRemindersEnabled($0) }
-                )
-            )
-            .help(languageModel.text[.reminderHelp])
-
-            if let reminderStatus = sessionModel.reminderStatus {
-                Text(reminderStatusText(reminderStatus))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
 
             HStack {

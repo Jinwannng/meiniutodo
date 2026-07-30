@@ -2,6 +2,24 @@ import XCTest
 @testable import MeiniuTodoCore
 
 final class SessionFeedbackTests: XCTestCase {
+    func testNotificationDeliveryUsesNotificationCenterInsteadOfHUD() {
+        let sessionEvent = makeEvent(
+            outcome: .completed,
+            continuity: .uninterrupted
+        )
+        let configuration = SessionConfiguration.default.applying(
+            notificationDelivery: .notificationCenter
+        )
+
+        let decision = SessionFeedbackPolicy.decision(
+            for: sessionEvent,
+            configuration: configuration
+        )
+
+        XCTAssertNil(decision.hudKind)
+        XCTAssertEqual(decision.reminder, .completed)
+    }
+
     func testAutomaticStartIsSilentUntilItsExplicitHUDSettingIsEnabled() {
         XCTAssertNil(
             SessionFeedbackPolicy.startHUDKind(

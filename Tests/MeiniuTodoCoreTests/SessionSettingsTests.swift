@@ -20,6 +20,39 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertFalse(configuration.passiveMediaAssistanceEnabled)
         XCTAssertEqual(configuration.hudPosition, .bottom)
         XCTAssertEqual(configuration.hudDuration, .standard)
+        XCTAssertEqual(configuration.notificationDelivery, .hud)
+    }
+
+    func testNotificationDeliverySelectsExactlyOnePresentationChannel() {
+        let notificationCenter = SessionConfiguration.default
+            .applying(notificationDelivery: .notificationCenter)
+        let hud = notificationCenter.applying(notificationDelivery: .hud)
+
+        XCTAssertEqual(
+            notificationCenter.notificationDelivery,
+            .notificationCenter
+        )
+        XCTAssertFalse(notificationCenter.showsSessionHUD)
+        XCTAssertTrue(notificationCenter.endRemindersEnabled)
+        XCTAssertEqual(hud.notificationDelivery, .hud)
+        XCTAssertTrue(hud.showsSessionHUD)
+        XCTAssertFalse(hud.endRemindersEnabled)
+    }
+
+    func testLegacyNotificationSettingsMigrateToNotificationCenter() {
+        let suiteName = "MeiniuTodo.SessionSettingsTests.\(UUID().uuidString)"
+        let defaults = try! XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(false, forKey: SessionSettingsKey.showsSessionHUD)
+        defaults.set(true, forKey: SessionSettingsKey.endRemindersEnabled)
+
+        let configuration = UserDefaultsSessionSettingsStore(
+            defaults: defaults
+        ).load()
+
+        XCTAssertEqual(configuration.notificationDelivery, .notificationCenter)
+        XCTAssertFalse(configuration.showsSessionHUD)
+        XCTAssertTrue(configuration.endRemindersEnabled)
     }
 
     func testSettingsStoreUsesDefaultsAndPersistsChanges() {
@@ -49,7 +82,8 @@ final class SessionSettingsTests: XCTestCase {
             showsFinalWarning: false,
             passiveMediaAssistanceEnabled: true,
             hudPosition: .top,
-            hudDuration: .long
+            hudDuration: .long,
+            notificationDelivery: .notificationCenter
         )
         store.save(changed)
 

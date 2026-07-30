@@ -61,57 +61,22 @@ public enum SessionHUDPlacement {
     }
 }
 
-public struct SessionHUDMotionFrames: Equatable, Sendable {
-    public let initial: CGRect
-    public let overshoot: CGRect
-    public let exit: CGRect
-
-    public init(initial: CGRect, overshoot: CGRect, exit: CGRect) {
-        self.initial = initial
-        self.overshoot = overshoot
-        self.exit = exit
-    }
+public struct SessionHUDMotionProfile: Equatable, Sendable {
+    public let scales: [CGFloat]
+    public let keyTimes: [Double]
+    public let duration: TimeInterval
+    public let exitScale: CGFloat
+    public let exitDuration: TimeInterval
 }
 
 public enum SessionHUDMotion {
-    public static func frames(
-        around finalFrame: CGRect,
-        position: SessionHUDPosition
-    ) -> SessionHUDMotionFrames {
-        let edgeDirection: CGFloat = position == .bottom ? -1 : 1
-        return SessionHUDMotionFrames(
-            initial: scaled(
-                finalFrame,
-                by: 0.965,
-                offsetY: edgeDirection * 7
-            ),
-            overshoot: scaled(
-                finalFrame,
-                by: 1.01,
-                offsetY: edgeDirection * -1.5
-            ),
-            exit: scaled(
-                finalFrame,
-                by: 0.985,
-                offsetY: edgeDirection * 5
-            )
-        )
-    }
-
-    private static func scaled(
-        _ frame: CGRect,
-        by scale: CGFloat,
-        offsetY: CGFloat
-    ) -> CGRect {
-        let width = frame.width * scale
-        let height = frame.height * scale
-        return CGRect(
-            x: frame.midX - width / 2,
-            y: frame.midY - height / 2 + offsetY,
-            width: width,
-            height: height
-        )
-    }
+    public static let profile = SessionHUDMotionProfile(
+        scales: [0.88, 1.065, 0.975, 1],
+        keyTimes: [0, 0.48, 0.76, 1],
+        duration: 0.38,
+        exitScale: 0.96,
+        exitDuration: 0.16
+    )
 }
 
 public struct SessionHUDPresentation: Equatable, Sendable {

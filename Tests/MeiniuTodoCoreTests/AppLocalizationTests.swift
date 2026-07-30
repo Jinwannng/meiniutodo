@@ -2,6 +2,22 @@ import XCTest
 @testable import MeiniuTodoCore
 
 final class AppLocalizationTests: XCTestCase {
+    func testNotificationDeliverySettingIsLocalized() {
+        let english = AppLocalization(language: .english)
+        let chinese = AppLocalization(language: .simplifiedChinese)
+
+        XCTAssertEqual(english[.notificationDelivery], "Notifications")
+        XCTAssertEqual(
+            english.notificationDelivery(.notificationCenter),
+            "Notification Center"
+        )
+        XCTAssertEqual(chinese[.notificationDelivery], "通知方式")
+        XCTAssertEqual(
+            chinese.notificationDelivery(.notificationCenter),
+            "通知中心"
+        )
+    }
+
     func testLanguageStoreDefaultsToEnglishAndPersistsSimplifiedChinese() {
         let suiteName = "AppLocalizationTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

@@ -250,6 +250,17 @@ public enum SessionSettingRange {
 }
 
 public extension SessionConfiguration {
+    func applying(
+        notificationDelivery: SessionNotificationDelivery
+    ) -> Self {
+        var configuration = self
+        configuration.notificationDelivery = notificationDelivery
+        configuration.showsSessionHUD = notificationDelivery == .hud
+        configuration.endRemindersEnabled =
+            notificationDelivery == .notificationCenter
+        return configuration
+    }
+
     func validated() -> Self {
         var configuration = self
         configuration.duration = Self.validated(
@@ -272,7 +283,9 @@ public extension SessionConfiguration {
             in: SessionSettingRange.soundVolume,
             default: Self.default.soundVolume
         )
-        return configuration
+        return configuration.applying(
+            notificationDelivery: configuration.notificationDelivery
+        )
     }
 
     private static func validated(
@@ -304,6 +317,8 @@ public enum SessionSettingsKey {
         "meiniuTodo.experimental.passiveMediaAssistanceEnabled"
     public static let hudPosition = "meiniuTodo.feedback.hudPosition"
     public static let hudDuration = "meiniuTodo.feedback.hudDuration"
+    public static let notificationDelivery =
+        "meiniuTodo.feedback.notificationDelivery"
 }
 
 public struct UserDefaultsSessionSettingsStore {
@@ -376,6 +391,17 @@ public struct UserDefaultsSessionSettingsStore {
             hudDuration: storedHUDDuration(
                 forKey: SessionSettingsKey.hudDuration,
                 default: defaultsConfiguration.hudDuration
+            ),
+            notificationDelivery: storedNotificationDelivery(
+                default: defaultsConfiguration.notificationDelivery,
+                showsSessionHUD: storedBool(
+                    forKey: SessionSettingsKey.showsSessionHUD,
+                    default: defaultsConfiguration.showsSessionHUD
+                ),
+                endRemindersEnabled: storedBool(
+                    forKey: SessionSettingsKey.endRemindersEnabled,
+                    default: defaultsConfiguration.endRemindersEnabled
+                )
             )
         ).validated()
     }
@@ -439,6 +465,10 @@ public struct UserDefaultsSessionSettingsStore {
             configuration.hudDuration.rawValue,
             forKey: SessionSettingsKey.hudDuration
         )
+        defaults.set(
+            configuration.notificationDelivery.rawValue,
+            forKey: SessionSettingsKey.notificationDelivery
+        )
     }
 
     private func storedTimeInterval(
@@ -469,6 +499,23 @@ public struct UserDefaultsSessionSettingsStore {
         defaults.string(forKey: key)
             .flatMap(SessionHUDDuration.init(rawValue:))
             ?? defaultValue
+    }
+
+    private func storedNotificationDelivery(
+        default defaultValue: SessionNotificationDelivery,
+        showsSessionHUD: Bool,
+        endRemindersEnabled: Bool
+    ) -> SessionNotificationDelivery {
+        if let rawValue = defaults.string(
+            forKey: SessionSettingsKey.notificationDelivery
+        ),
+        let delivery = SessionNotificationDelivery(rawValue: rawValue) {
+            return delivery
+        }
+        if !showsSessionHUD && endRemindersEnabled {
+            return .notificationCenter
+        }
+        return defaultValue
     }
 
     private func storedBool(
