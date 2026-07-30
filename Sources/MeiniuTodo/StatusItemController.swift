@@ -130,7 +130,8 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         let foregroundColor = finalWarning
             ? NSColor.systemOrange
             : MenuBarAppearance.foregroundColor(
-                for: button.effectiveAppearance
+                for: NSApp.effectiveAppearance,
+                statusItemAppearance: button.effectiveAppearance
             )
         button.contentTintColor = foregroundColor
         if sessionModel.configuration.showsRemainingTime,

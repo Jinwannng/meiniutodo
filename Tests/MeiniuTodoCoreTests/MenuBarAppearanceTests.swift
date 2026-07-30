@@ -31,4 +31,25 @@ final class MenuBarAppearanceTests: XCTestCase {
         XCTAssertLessThan(lightRGBColor.greenComponent, 0.2)
         XCTAssertLessThan(lightRGBColor.blueComponent, 0.2)
     }
+
+    func testDarkApplicationAppearanceWinsOverVibrantLightStatusItem() {
+        let darkApplicationAppearance = try! XCTUnwrap(
+            NSAppearance(named: .darkAqua)
+        )
+        let vibrantLightStatusItemAppearance = try! XCTUnwrap(
+            NSAppearance(named: .vibrantLight)
+        )
+
+        let color = MenuBarAppearance.foregroundColor(
+            for: darkApplicationAppearance,
+            statusItemAppearance: vibrantLightStatusItemAppearance
+        )
+        let rgbColor = try! XCTUnwrap(
+            color.usingColorSpace(.deviceRGB)
+        )
+
+        XCTAssertGreaterThan(rgbColor.redComponent, 0.8)
+        XCTAssertGreaterThan(rgbColor.greenComponent, 0.8)
+        XCTAssertGreaterThan(rgbColor.blueComponent, 0.8)
+    }
 }
