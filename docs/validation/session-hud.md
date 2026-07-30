@@ -15,7 +15,8 @@ This protocol verifies Issues 09 and 10 on a real Mac. Run the freshly built
   Away” / “本次专注因离开结束” copy.
 - Cancelled HUD: the same timer foundation as Started, with an overlaid xmark,
   on a restrained regular Glass surface with a faint red tint and localized
-  “Session Cancelled” / “专注已取消” copy.
+  “Session Cancelled” / “专注已取消” copy. The xmark is a small integrated
+  accent, not a hard square badge.
 - The surface is compact, continuously rounded, and translucent in normal
   appearance. Each HUD shows one centered title line with no detail note.
 - The HUD is horizontally centered near the bottom of the active display,
@@ -94,6 +95,10 @@ Passing behavior:
 - Started and cancelled remain distinguishable without relying on color alone.
 - No transition flashes an opaque full-state color before the Glass surface
   appears.
+- After launching in Dark appearance, the first HUD opens directly in the
+  current appearance without a light-to-dark flash.
+- On colorful backgrounds, the first HUD reveal settles before becoming
+  visible and does not show a noticeable compositing hitch.
 
 ## Dock and displays
 

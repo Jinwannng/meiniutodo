@@ -112,14 +112,11 @@ private struct SessionHUDView: View {
                 baseIcon("timer")
 
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .black))
-                    .foregroundStyle(.primary)
-                    .padding(2)
-                    .background(
-                        Color.primary.opacity(0.14),
-                        in: RoundedRectangle(cornerRadius: 3)
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(
+                        Color(nsColor: .systemRed).opacity(0.78)
                     )
-                    .offset(x: 2, y: 2)
+                    .offset(x: 5, y: 5)
             }
             .frame(width: 28, height: 28)
         }
@@ -150,6 +147,7 @@ private struct SessionHUDView: View {
 @MainActor
 final class SessionHUDController {
     private static let hudSize = NSSize(width: 280, height: 72)
+    private static let initialRevealDelay: TimeInterval = 0.08
 
     private let sessionModel: SessionModel
     private let languageModel: AppLanguageModel
@@ -157,6 +155,7 @@ final class SessionHUDController {
     private var coordinator: SessionHUDCoordinator
     private var panel: SessionHUDPanel?
     private var dismissTimer: Timer?
+    private var revealTimer: Timer?
     private var sessionObservation: AnyCancellable?
     private var settingsObservation: AnyCancellable?
     private var languageObservation: AnyCancellable?
@@ -181,6 +180,7 @@ final class SessionHUDController {
 
     deinit {
         dismissTimer?.invalidate()
+        revealTimer?.invalidate()
     }
 
     func noteMenuBarInteraction(on screen: NSScreen?) {
@@ -249,6 +249,7 @@ final class SessionHUDController {
 
     private func show(_ presentation: SessionHUDPresentation) {
         let panel = panel ?? makePanel(kind: presentation.kind)
+        syncAppearance(of: panel)
         updateContent(of: panel, presentation: presentation)
         panel.setContentSize(Self.hudSize)
         panel.contentView?.layoutSubtreeIfNeeded()
@@ -265,6 +266,8 @@ final class SessionHUDController {
 
         visibleSequence = presentation.sequence
         dismissTimer?.invalidate()
+        revealTimer?.invalidate()
+        revealTimer = nil
 
         if !wasVisible {
             panel.alphaValue = 0
@@ -273,19 +276,48 @@ final class SessionHUDController {
                 display: false
             )
             panel.orderFrontRegardless()
+            panel.contentView?.displayIfNeeded()
         }
 
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = wasVisible ? 0.12 : 0.22
-            context.timingFunction = CAMediaTimingFunction(
-                name: .easeOut
-            )
-            panel.animator().alphaValue = 1
-            panel.animator().setFrame(finalFrame, display: true)
+        let revealDelay = wasVisible ? 0 : Self.initialRevealDelay
+        let sequence = presentation.sequence
+        let animationDuration = wasVisible ? 0.12 : 0.22
+        let revealTimer = Timer(
+            timeInterval: revealDelay,
+            repeats: false
+        ) { [weak self, weak panel] _ in
+            Task { @MainActor [weak self, weak panel] in
+                guard let self, let panel else { return }
+                self.reveal(
+                    panel,
+                    to: finalFrame,
+                    duration: animationDuration,
+                    sequence: sequence
+                )
+            }
         }
+        RunLoop.main.add(revealTimer, forMode: .common)
+        self.revealTimer = revealTimer
 
         scheduleDismissal(for: presentation)
         self.panel = panel
+    }
+
+    private func reveal(
+        _ panel: SessionHUDPanel,
+        to finalFrame: NSRect,
+        duration: TimeInterval,
+        sequence: UInt
+    ) {
+        guard visibleSequence == sequence else { return }
+
+        revealTimer = nil
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+            panel.animator().setFrame(finalFrame, display: true)
+        }
     }
 
     private func scheduleDismissal(
@@ -337,6 +369,8 @@ final class SessionHUDController {
     private func dismissImmediately() {
         dismissTimer?.invalidate()
         dismissTimer = nil
+        revealTimer?.invalidate()
+        revealTimer = nil
         panel?.orderOut(nil)
         panel?.alphaValue = 0
         visibleSequence = nil
@@ -358,6 +392,7 @@ final class SessionHUDController {
             backing: .buffered,
             defer: false
         )
+        panel.appearance = NSApp.effectiveAppearance
         panel.contentViewController = NSHostingController(
             rootView: SessionHUDView(
                 presentation: SessionHUDPresentation(
@@ -382,6 +417,12 @@ final class SessionHUDController {
             .ignoresCycle
         ]
         return panel
+    }
+
+    private func syncAppearance(of panel: SessionHUDPanel) {
+        let appearance = NSApp.effectiveAppearance
+        panel.appearance = appearance
+        panel.contentView?.appearance = appearance
     }
 
     private func updateContent(
