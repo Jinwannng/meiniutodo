@@ -59,12 +59,10 @@ struct SessionSettingsTabsView: View {
         VStack(spacing: 10) {
             HStack {
                 Spacer()
-                Image(systemName: "questionmark.circle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .help(languageModel.text[.timingNote])
-                    .accessibilityLabel(languageModel.text[.timingHelp])
-                    .accessibilityValue(languageModel.text[.timingNote])
+                HoverHelpIcon(
+                    label: languageModel.text[.timingHelp],
+                    message: languageModel.text[.timingNote]
+                )
             }
 
             durationRow(
@@ -286,6 +284,36 @@ struct SessionSettingsTabsView: View {
         sessionModel.updateSettings(configuration)
     }
 
+}
+
+private struct HoverHelpIcon: View {
+    let label: String
+    let message: String
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Image(systemName: "questionmark.circle")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .popover(
+                isPresented: $isHovered,
+                attachmentAnchor: .rect(.bounds),
+                arrowEdge: .top
+            ) {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                    .frame(width: 260, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityValue(message)
+    }
 }
 
 private struct DurationSettingRow: View {

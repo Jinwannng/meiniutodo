@@ -19,16 +19,6 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
             weight: .regular
         )
 
-    private static let countdownStatusItemLength: CGFloat = {
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: countdownFont
-        ]
-        let titleWidth = (" 000:00" as NSString)
-            .size(withAttributes: attributes)
-            .width
-        return NSStatusItem.squareLength + titleWidth + 20
-    }()
-
     private let sessionModel: SessionModel
     private let activityModel: ActivityModel
     private let languageModel: AppLanguageModel
@@ -137,17 +127,11 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         button.image = image
         if sessionModel.configuration.showsRemainingTime,
            let remaining = sessionModel.remainingDescription {
-            statusItem.length = Self.countdownStatusItemLength
-            hasReservedCountdownWidth = true
-            button.attributedTitle = NSAttributedString(
-                string: " " + languageModel.text.menuBarCountdown(
-                    remaining: remaining
-                ),
-                attributes: [
-                    .font: Self.countdownFont,
-                    .foregroundColor: NSColor.labelColor
-                ]
+            let title = languageModel.text.menuBarCountdown(
+                remaining: remaining
             )
+            reserveCountdownWidthIfNeeded(for: button)
+            button.attributedTitle = countdownTitle(title)
         } else {
             button.attributedTitle = NSAttributedString(string: "")
             if hasReservedCountdownWidth {
@@ -157,6 +141,32 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         }
         button.toolTip = "MeiniuTodo — " + stateTitle
         button.setAccessibilityLabel(stateTitle)
+    }
+
+    private func reserveCountdownWidthIfNeeded(
+        for button: NSStatusBarButton
+    ) {
+        guard !hasReservedCountdownWidth else { return }
+
+        // Measure the real button, including its current SF Symbol and AppKit
+        // padding, instead of guessing the status item width from font metrics.
+        button.attributedTitle = countdownTitle("000:00")
+        button.sizeToFit()
+        statusItem.length = max(
+            button.fittingSize.width,
+            NSStatusItem.squareLength
+        )
+        hasReservedCountdownWidth = true
+    }
+
+    private func countdownTitle(_ text: String) -> NSAttributedString {
+        NSAttributedString(
+            string: " " + text,
+            attributes: [
+                .font: Self.countdownFont,
+                .foregroundColor: NSColor.labelColor
+            ]
+        )
     }
 
     func popoverDidClose(_ notification: Notification) {
