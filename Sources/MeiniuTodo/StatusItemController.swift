@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import MeiniuTodoCore
 import SwiftUI
 
 @MainActor
@@ -133,25 +132,16 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         image?.isTemplate = true
         image?.size = NSSize(width: 18, height: 18)
         button.image = image
-        let foregroundColor = finalWarning
-            ? NSColor.systemOrange
-            : MenuBarAppearance.foregroundColor(
-                for: NSApp.effectiveAppearance,
-                statusItemAppearance: button.effectiveAppearance
-            )
-        button.contentTintColor = foregroundColor
+        button.contentTintColor = finalWarning ? .systemOrange : nil
         if sessionModel.configuration.showsRemainingTime,
            let remaining = sessionModel.remainingDescription {
             let title = languageModel.text.menuBarCountdown(
                 remaining: remaining
             )
-            reserveCountdownWidthIfNeeded(
-                for: button,
-                foregroundColor: foregroundColor
-            )
+            reserveCountdownWidthIfNeeded(for: button)
             button.attributedTitle = countdownTitle(
                 title,
-                foregroundColor: foregroundColor
+                warning: finalWarning
             )
         } else {
             button.attributedTitle = NSAttributedString(string: "")
@@ -165,8 +155,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     }
 
     private func reserveCountdownWidthIfNeeded(
-        for button: NSStatusBarButton,
-        foregroundColor: NSColor
+        for button: NSStatusBarButton
     ) {
         guard !hasReservedCountdownWidth else { return }
 
@@ -174,7 +163,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         // padding, instead of guessing the status item width from font metrics.
         button.attributedTitle = countdownTitle(
             "000:00",
-            foregroundColor: foregroundColor
+            warning: false
         )
         button.sizeToFit()
         statusItem.length = max(
@@ -186,14 +175,18 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
 
     private func countdownTitle(
         _ text: String,
-        foregroundColor: NSColor
+        warning: Bool
     ) -> NSAttributedString {
-        NSAttributedString(
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: Self.countdownFont
+        ]
+        if warning {
+            attributes[.foregroundColor] = NSColor.systemOrange
+        }
+
+        return NSAttributedString(
             string: " " + text,
-            attributes: [
-                .font: Self.countdownFont,
-                .foregroundColor: foregroundColor
-            ]
+            attributes: attributes
         )
     }
 
