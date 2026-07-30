@@ -14,9 +14,9 @@ Current release: **0.2 Demo** (build 2)
 - Starts Sessions manually or automatically after the Activation Window.
 - Shows a compact countdown in the menu bar while a Session is Running. The
   visible label is only the remaining time, such as `39:59`.
-- Shows a default-on start/cancel HUD near the bottom-center of the active
-  display, above the Dock, using Liquid Glass on macOS 26 and a system-material
-  fallback on macOS 14+.
+- Shows a default-on start, completed, away, and cancel HUD near the
+  bottom-center of the active display, above the Dock, using Liquid Glass on
+  macOS 26 and a system-material fallback on macOS 14+.
 - Applies Away Grace when input stops, the user session becomes inactive, or
   the display/system sleeps. Returning before the deadline preserves the
   original Session deadline.
@@ -67,8 +67,10 @@ pause/resume state.
 
 The Session HUD is a brief, non-interactive notification surface:
 
-- Started: green timer symbol and localized start copy.
-- Cancelled: orange cancellation symbol and localized cancellation copy.
+- Started: green containerless timer symbol and localized start copy.
+- Completed: blue checkmark and factual localized duration copy.
+- Away-ended: orange walking symbol and factual localized duration copy.
+- Cancelled: neutral xmark and localized cancellation copy.
 - Position: horizontally centered near the bottom of the active display, with a
   safe distance above the Dock.
 - Behavior: does not activate the app, take focus, intercept input, or move an

@@ -225,7 +225,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         case .qualifying:
             return "hourglass.circle.fill"
         case .running:
-            return "timer.circle.fill"
+            return "timer"
         case .awayGrace:
             return "figure.walk.motion"
         }

@@ -90,6 +90,11 @@ final class SessionRecoveryTests: XCTestCase {
 
         XCTAssertEqual(finalized.update.state, .waiting)
         XCTAssertEqual(finalized.update.outcome, .completed)
+        XCTAssertEqual(
+            finalized.update.event?.deliveryContext,
+            .recovered
+        )
+        XCTAssertEqual(finalized.update.event?.actualDuration, 60)
         XCTAssertNil(repeatedOutcome)
         XCTAssertEqual(continuousActivity.state, .waiting)
         XCTAssertEqual(activityBreak.state, .waiting)
@@ -124,6 +129,11 @@ final class SessionRecoveryTests: XCTestCase {
         )
 
         XCTAssertEqual(finalized.update.outcome, .away)
+        XCTAssertEqual(
+            finalized.update.event?.deliveryContext,
+            .recovered
+        )
+        XCTAssertEqual(finalized.update.event?.actualDuration, 90)
         XCTAssertNil(relaunched.update.outcome)
     }
 

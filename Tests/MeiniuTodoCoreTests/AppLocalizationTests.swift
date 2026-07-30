@@ -49,4 +49,35 @@ final class AppLocalizationTests: XCTestCase {
             "专注已取消"
         )
     }
+
+    func testCompletedAndAwayCopyUsesActualDurationAndStaysDeclarative() {
+        let english = AppLocalization(language: .english)
+        let chinese = AppLocalization(language: .simplifiedChinese)
+
+        XCTAssertEqual(
+            english.sessionHUD(.completed, actualDuration: 40 * 60).detail,
+            "This Session lasted 40 minutes."
+        )
+        XCTAssertEqual(
+            english.sessionHUD(.away, actualDuration: 27 * 60).detail,
+            "This Session lasted 27 minutes."
+        )
+        XCTAssertEqual(
+            chinese.sessionHUD(.completed, actualDuration: 40 * 60).detail,
+            "本次专注共 40 分钟。"
+        )
+        XCTAssertEqual(
+            chinese.sessionHUD(.away, actualDuration: 27 * 60).detail,
+            "本次专注共 27 分钟。"
+        )
+
+        XCTAssertEqual(
+            chinese.reminder(.completed, actualDuration: 40 * 60).body,
+            "本次专注共 40 分钟。"
+        )
+        XCTAssertEqual(
+            chinese.reminder(.away, actualDuration: 27 * 60).body,
+            "本次专注因离开结束，共 27 分钟。"
+        )
+    }
 }

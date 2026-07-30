@@ -1,5 +1,247 @@
 import Foundation
 
+public enum DurationInputUnit: String, Equatable, Sendable {
+    case minutes
+    case seconds
+
+    public var multiplier: TimeInterval {
+        switch self {
+        case .minutes:
+            return 60
+        case .seconds:
+            return 1
+        }
+    }
+
+    public static func displayed(for value: TimeInterval) -> Self {
+        guard value.isFinite else { return .minutes }
+        let rounded = value.rounded()
+        return abs(rounded.truncatingRemainder(dividingBy: 60)) < 0.001
+            ? .minutes
+            : .seconds
+    }
+}
+
+public enum DurationInputError: Equatable, Sendable {
+    case empty
+    case malformed
+    case outOfRange
+}
+
+public enum DurationInputParseResult: Equatable, Sendable {
+    case valid(TimeInterval)
+    case invalid(DurationInputError)
+}
+
+public enum DurationInputParser {
+    public static func parse(
+        _ rawValue: String,
+        bareUnit: DurationInputUnit
+    ) -> DurationInputParseResult {
+        let value = rawValue
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+
+        guard !value.isEmpty else { return .invalid(.empty) }
+        guard !value.contains(where: { $0.isWhitespace }) else {
+            return .invalid(.malformed)
+        }
+
+        let parsed: TimeInterval?
+        if value.contains("m") || value.contains("s") {
+            parsed = parseExplicit(value)
+        } else {
+            parsed = Double(value).flatMap { number in
+                number.isFinite ? number * bareUnit.multiplier : nil
+            }
+        }
+
+        guard let parsed, parsed.isFinite else {
+            return .invalid(.malformed)
+        }
+        return .valid(parsed)
+    }
+
+    public static func parseAndValidate(
+        _ rawValue: String,
+        bareUnit: DurationInputUnit,
+        in range: ClosedRange<TimeInterval>
+    ) -> DurationInputParseResult {
+        switch parse(rawValue, bareUnit: bareUnit) {
+        case .invalid(let error):
+            return .invalid(error)
+        case .valid(let value):
+            guard range.contains(value) else {
+                return .invalid(.outOfRange)
+            }
+            return .valid(value)
+        }
+    }
+
+    private static func parseExplicit(_ value: String) -> TimeInterval? {
+        let characters = Array(value)
+        var index = 0
+        var total: TimeInterval = 0
+        var sawMinutes = false
+        var sawSeconds = false
+
+        while index < characters.count {
+            let numberStart = index
+            var digitCount = 0
+            var decimalPointCount = 0
+
+            while index < characters.count {
+                let character = characters[index]
+                if character.isNumber {
+                    digitCount += 1
+                    index += 1
+                } else if character == "." {
+                    decimalPointCount += 1
+                    guard decimalPointCount == 1 else { return nil }
+                    index += 1
+                } else {
+                    break
+                }
+            }
+
+            guard digitCount > 0,
+                  index < characters.count,
+                  let number = Double(
+                      String(characters[numberStart..<index])
+                  ),
+                  number.isFinite,
+                  number >= 0 else {
+                return nil
+            }
+
+            let unit = characters[index]
+            index += 1
+
+            switch unit {
+            case "m":
+                guard !sawMinutes, !sawSeconds else { return nil }
+                sawMinutes = true
+                total += number * DurationInputUnit.minutes.multiplier
+            case "s":
+                guard !sawSeconds else { return nil }
+                sawSeconds = true
+                total += number * DurationInputUnit.seconds.multiplier
+            default:
+                return nil
+            }
+        }
+
+        guard sawMinutes || sawSeconds, total.isFinite else { return nil }
+        return total
+    }
+}
+
+public enum DurationInputCommitResult: Equatable, Sendable {
+    case committed(TimeInterval)
+    case rejected(DurationInputError)
+}
+
+public struct DurationSettingEditor: Equatable, Sendable {
+    public let range: ClosedRange<TimeInterval>
+    public private(set) var value: TimeInterval
+    public private(set) var draft: String
+    public private(set) var validationError: DurationInputError?
+    public private(set) var isEditing = false
+
+    private var bareUnit: DurationInputUnit
+
+    public init(
+        value: TimeInterval,
+        range: ClosedRange<TimeInterval>
+    ) {
+        self.range = range
+        self.value = Self.clamp(value, to: range)
+        self.bareUnit = .displayed(for: self.value)
+        self.draft = Self.bareNumber(
+            self.value,
+            in: self.bareUnit
+        )
+        self.validationError = nil
+    }
+
+    public var displayedUnit: DurationInputUnit {
+        .displayed(for: value)
+    }
+
+    public mutating func beginEditing() {
+        isEditing = true
+        validationError = nil
+        bareUnit = .displayed(for: value)
+        draft = Self.bareNumber(value, in: bareUnit)
+    }
+
+    public mutating func updateDraft(_ draft: String) {
+        if !isEditing {
+            beginEditing()
+        }
+        self.draft = draft
+        validationError = nil
+    }
+
+    @discardableResult
+    public mutating func commit() -> DurationInputCommitResult {
+        let result = DurationInputParser.parseAndValidate(
+            draft,
+            bareUnit: bareUnit,
+            in: range
+        )
+
+        switch result {
+        case .invalid(let error):
+            validationError = error
+            isEditing = true
+            return .rejected(error)
+        case .valid(let newValue):
+            value = newValue
+            bareUnit = .displayed(for: newValue)
+            draft = Self.bareNumber(newValue, in: bareUnit)
+            validationError = nil
+            isEditing = false
+            return .committed(newValue)
+        }
+    }
+
+    public mutating func revert() {
+        isEditing = false
+        validationError = nil
+        bareUnit = .displayed(for: value)
+        draft = Self.bareNumber(value, in: bareUnit)
+    }
+
+    public mutating func syncCommittedValue(_ newValue: TimeInterval) {
+        guard !isEditing else { return }
+        value = Self.clamp(newValue, to: range)
+        bareUnit = .displayed(for: value)
+        draft = Self.bareNumber(value, in: bareUnit)
+        validationError = nil
+    }
+
+    private static func clamp(
+        _ value: TimeInterval,
+        to range: ClosedRange<TimeInterval>
+    ) -> TimeInterval {
+        guard value.isFinite else { return range.lowerBound }
+        return min(max(value, range.lowerBound), range.upperBound)
+    }
+
+    private static func bareNumber(
+        _ value: TimeInterval,
+        in unit: DurationInputUnit
+    ) -> String {
+        let amount = value / unit.multiplier
+        let rounded = amount.rounded()
+        if abs(amount - rounded) < 0.001 {
+            return String(Int(rounded))
+        }
+        return String(format: "%.2f", amount)
+    }
+}
+
 public enum SessionSettingRange {
     public static let duration: ClosedRange<TimeInterval> = 60...(180 * 60)
     public static let activationWindow: ClosedRange<TimeInterval> = 10...(30 * 60)

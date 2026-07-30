@@ -25,6 +25,10 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(completion.state, .waiting)
         XCTAssertNil(completion.remaining)
         XCTAssertEqual(completion.outcome, .completed)
+        XCTAssertEqual(completion.event?.outcome, .completed)
+        XCTAssertEqual(completion.event?.actualDuration, 60)
+        XCTAssertEqual(completion.event?.continuity, .uninterrupted)
+        XCTAssertEqual(completion.event?.deliveryContext, .live)
 
         let afterCompletion = engine.handle(
             .advance(to: start.addingTimeInterval(61))
@@ -128,6 +132,8 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(beforeDeadline.remaining, 31)
         XCTAssertEqual(atDeadline.state, .waiting)
         XCTAssertEqual(atDeadline.outcome, .away)
+        XCTAssertEqual(atDeadline.event?.actualDuration, 90)
+        XCTAssertEqual(atDeadline.event?.continuity, .awayGraceEnded)
         XCTAssertNil(afterDeadline.outcome)
     }
 
@@ -150,6 +156,8 @@ final class SessionEngineTests: XCTestCase {
 
         XCTAssertEqual(update.state, .waiting)
         XCTAssertEqual(update.outcome, .completed)
+        XCTAssertEqual(update.event?.actualDuration, 90)
+        XCTAssertEqual(update.event?.continuity, .awayGraceEnded)
     }
 
     func testReturningAtAwayDeadlineEndsSessionBeforeItCanRestore() {
@@ -255,6 +263,7 @@ final class SessionEngineTests: XCTestCase {
 
         XCTAssertEqual(update.state, .waiting)
         XCTAssertEqual(update.outcome, .completed)
+        XCTAssertEqual(update.event?.actualDuration, 60)
     }
 
     func testStartingWhileRunningKeepsTheOriginalDeadline() {
@@ -296,6 +305,46 @@ final class SessionEngineTests: XCTestCase {
 
         XCTAssertEqual(currentSession.remaining, 100)
         XCTAssertEqual(nextSession.remaining, 300)
+    }
+
+    func testCompletedAfterGraceRecoveryRecordsNeutralContinuityMetadata() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 120,
+                awayGracePeriod: 60
+            )
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(30))
+        )
+        _ = engine.handle(
+            .activity(isActive: true, at: start.addingTimeInterval(40))
+        )
+
+        let completion = engine.handle(
+            .advance(to: start.addingTimeInterval(120))
+        )
+
+        XCTAssertEqual(completion.outcome, .completed)
+        XCTAssertEqual(completion.event?.actualDuration, 120)
+        XCTAssertEqual(completion.event?.continuity, .graceRecovered)
+    }
+
+    func testCancellationEventUsesObservedElapsedDuration() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(duration: 120)
+        )
+        _ = engine.handle(.start(at: start))
+
+        let cancellation = engine.handle(
+            .stop(at: start.addingTimeInterval(17))
+        )
+
+        XCTAssertEqual(cancellation.event?.outcome, .cancelled)
+        XCTAssertEqual(cancellation.event?.actualDuration, 17)
     }
 
     func testHidingCountdownDoesNotChangeActiveSessionBehavior() {

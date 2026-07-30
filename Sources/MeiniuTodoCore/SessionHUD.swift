@@ -2,6 +2,8 @@ import Foundation
 
 public enum SessionHUDKind: Equatable, Sendable {
     case started
+    case completed
+    case away
     case cancelled
 }
 
@@ -9,11 +11,18 @@ public struct SessionHUDPresentation: Equatable, Sendable {
     public let sequence: UInt
     public let kind: SessionHUDKind
     public let dismissAt: Date
+    public let event: SessionEvent?
 
-    public init(sequence: UInt, kind: SessionHUDKind, dismissAt: Date) {
+    public init(
+        sequence: UInt,
+        kind: SessionHUDKind,
+        dismissAt: Date,
+        event: SessionEvent? = nil
+    ) {
         self.sequence = sequence
         self.kind = kind
         self.dismissAt = dismissAt
+        self.event = event
     }
 }
 
@@ -23,6 +32,7 @@ public struct SessionHUDCoordinator: Sendable {
     private let duration: TimeInterval
     private var previousUpdate: SessionUpdate
     private var nextSequence: UInt
+    private var consumedEventIDs: Set<UUID>
 
     public init(
         initialUpdate: SessionUpdate,
@@ -32,6 +42,7 @@ public struct SessionHUDCoordinator: Sendable {
         self.duration = duration
         self.previousUpdate = initialUpdate
         self.nextSequence = 1
+        self.consumedEventIDs = initialUpdate.event.map { [$0.id] } ?? []
     }
 
     @discardableResult
@@ -42,6 +53,13 @@ public struct SessionHUDCoordinator: Sendable {
     ) -> SessionHUDPresentation? {
         defer { previousUpdate = update }
 
+        let eventWasNew: Bool
+        if let event = update.event {
+            eventWasNew = consumedEventIDs.insert(event.id).inserted
+        } else {
+            eventWasNew = false
+        }
+
         guard enabled else {
             presentation = nil
             return nil
@@ -50,11 +68,14 @@ public struct SessionHUDCoordinator: Sendable {
         let wasInSession = Self.isInSession(previousUpdate.state)
         let isInSession = Self.isInSession(update.state)
 
-        if !wasInSession, isInSession {
+        if eventWasNew, let event = update.event {
+            present(Self.kind(for: event.outcome), at: now, event: event)
+        } else if update.event == nil,
+                  let outcome = update.outcome,
+                  previousUpdate.outcome != outcome {
+            present(Self.kind(for: outcome), at: now)
+        } else if !wasInSession, isInSession {
             present(.started, at: now)
-        } else if previousUpdate.outcome != .cancelled,
-                  update.outcome == .cancelled {
-            present(.cancelled, at: now)
         }
 
         return presentation
@@ -70,13 +91,29 @@ public struct SessionHUDCoordinator: Sendable {
         return true
     }
 
-    private mutating func present(_ kind: SessionHUDKind, at now: Date) {
+    private mutating func present(
+        _ kind: SessionHUDKind,
+        at now: Date,
+        event: SessionEvent? = nil
+    ) {
         presentation = SessionHUDPresentation(
             sequence: nextSequence,
             kind: kind,
-            dismissAt: now.addingTimeInterval(duration)
+            dismissAt: now.addingTimeInterval(duration),
+            event: event
         )
         nextSequence &+= 1
+    }
+
+    private static func kind(for outcome: SessionOutcome) -> SessionHUDKind {
+        switch outcome {
+        case .completed:
+            return .completed
+        case .away:
+            return .away
+        case .cancelled:
+            return .cancelled
+        }
     }
 
     private static func isInSession(_ state: SessionState) -> Bool {

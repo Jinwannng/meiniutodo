@@ -50,7 +50,15 @@ final class SessionModel: ObservableObject {
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
 
-        if let outcome = update.outcome {
+        if let event = update.event {
+            let remindersEnabled = configuration.endRemindersEnabled
+            Task {
+                await reminderCoordinator.handle(
+                    event: event,
+                    enabled: remindersEnabled
+                )
+            }
+        } else if let outcome = update.outcome {
             let remindersEnabled = configuration.endRemindersEnabled
             Task {
                 await reminderCoordinator.handle(
@@ -155,7 +163,16 @@ final class SessionModel: ObservableObject {
         if update.state == .running, update.outcome == nil {
             lastOutcome = nil
         }
-        if let outcome = update.outcome {
+        if let event = update.event {
+            lastOutcome = event.outcome
+            let remindersEnabled = configuration.endRemindersEnabled
+            Task {
+                await reminderCoordinator.handle(
+                    event: event,
+                    enabled: remindersEnabled
+                )
+            }
+        } else if let outcome = update.outcome {
             lastOutcome = outcome
             let remindersEnabled = configuration.endRemindersEnabled
             Task {

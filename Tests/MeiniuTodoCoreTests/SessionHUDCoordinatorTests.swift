@@ -157,7 +157,7 @@ final class SessionHUDCoordinatorTests: XCTestCase {
         )
     }
 
-    func testAwayReturnAndCompletionDoNotPresentAdditionalHUDs() {
+    func testAwayReturnPresentsCompletedHUDAtTheBoundary() {
         let now = Date(timeIntervalSince1970: 7_000)
         var coordinator = SessionHUDCoordinator(
             initialUpdate: update(state: .running, remaining: 100)
@@ -177,11 +177,114 @@ final class SessionHUDCoordinatorTests: XCTestCase {
                 at: now.addingTimeInterval(1)
             )
         )
-        XCTAssertNil(
+        XCTAssertEqual(
             coordinator.observe(
                 update(state: .waiting, outcome: .completed),
                 enabled: true,
                 at: now.addingTimeInterval(2)
+            )?.kind,
+            .completed
+        )
+    }
+
+    func testCompletedAndAwayEventsMapToDistinctHUDsExactlyOnce() {
+        let now = Date(timeIntervalSince1970: 8_000)
+        let completedEvent = event(
+            outcome: .completed,
+            actualDuration: 2_400
+        )
+        var completedCoordinator = SessionHUDCoordinator(
+            initialUpdate: update(state: .waiting)
+        )
+
+        let completed = completedCoordinator.observe(
+            update(
+                state: .waiting,
+                outcome: .completed,
+                event: completedEvent
+            ),
+            enabled: true,
+            at: now
+        )
+        let repeatedCompleted = completedCoordinator.observe(
+            update(
+                state: .waiting,
+                outcome: .completed,
+                event: completedEvent
+            ),
+            enabled: true,
+            at: now.addingTimeInterval(1)
+        )
+
+        XCTAssertEqual(completed?.kind, .completed)
+        XCTAssertEqual(completed?.event, completedEvent)
+        XCTAssertEqual(repeatedCompleted?.sequence, completed?.sequence)
+
+        let awayEvent = event(outcome: .away, actualDuration: 1_620)
+        var awayCoordinator = SessionHUDCoordinator(
+            initialUpdate: update(state: .waiting)
+        )
+        let away = awayCoordinator.observe(
+            update(state: .waiting, outcome: .away, event: awayEvent),
+            enabled: true,
+            at: now
+        )
+
+        XCTAssertEqual(away?.kind, .away)
+        XCTAssertNotEqual(away?.kind, completed?.kind)
+        XCTAssertEqual(away?.event?.actualDuration, 1_620)
+    }
+
+    func testRecoveredEndEventDoesNotPresentAStaleHUD() {
+        let recoveredEvent = event(
+            outcome: .completed,
+            actualDuration: 2_400,
+            deliveryContext: .recovered
+        )
+        var coordinator = SessionHUDCoordinator(
+            initialUpdate: update(
+                state: .waiting,
+                outcome: .completed,
+                event: recoveredEvent
+            )
+        )
+
+        XCTAssertNil(
+            coordinator.observe(
+                update(
+                    state: .waiting,
+                    outcome: .completed,
+                    event: recoveredEvent
+                ),
+                enabled: true,
+                at: Date(timeIntervalSince1970: 9_000)
+            )
+        )
+    }
+
+    func testDisabledEndEventIsConsumedWithoutPresentingLater() {
+        let endEvent = event(outcome: .away, actualDuration: 1_620)
+        var coordinator = SessionHUDCoordinator(
+            initialUpdate: update(state: .waiting)
+        )
+        let endUpdate = update(
+            state: .waiting,
+            outcome: .away,
+            event: endEvent
+        )
+
+        XCTAssertNil(
+            coordinator.observe(
+                endUpdate,
+                enabled: false,
+                at: Date(timeIntervalSince1970: 9_100)
+            )
+        )
+        XCTAssertNil(
+            coordinator.observe(
+                endUpdate,
+                enabled: true,
+                at: Date(timeIntervalSince1970: 9_101)
             )
         )
     }
@@ -189,12 +292,32 @@ final class SessionHUDCoordinatorTests: XCTestCase {
     private func update(
         state: SessionState,
         remaining: TimeInterval? = nil,
-        outcome: SessionOutcome? = nil
+        outcome: SessionOutcome? = nil,
+        event: SessionEvent? = nil
     ) -> SessionUpdate {
         SessionUpdate(
             state: state,
             remaining: remaining,
-            outcome: outcome
+            outcome: outcome,
+            event: event
+        )
+    }
+
+    private func event(
+        outcome: SessionOutcome,
+        actualDuration: TimeInterval,
+        deliveryContext: SessionDeliveryContext = .live
+    ) -> SessionEvent {
+        let startedAt = Date(timeIntervalSince1970: 8_000)
+        return SessionEvent(
+            id: UUID(),
+            outcome: outcome,
+            startedAt: startedAt,
+            endedAt: startedAt.addingTimeInterval(actualDuration),
+            actualDuration: actualDuration,
+            startMode: .manual,
+            continuity: outcome == .away ? .awayGraceEnded : .uninterrupted,
+            deliveryContext: deliveryContext
         )
     }
 }

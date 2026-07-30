@@ -10,7 +10,7 @@ private final class SessionHUDPanel: NSPanel {
 }
 
 private struct SessionHUDView: View {
-    let kind: SessionHUDKind
+    let presentation: SessionHUDPresentation
     let text: AppLocalization
 
     @Environment(\.accessibilityReduceTransparency)
@@ -77,7 +77,8 @@ private struct SessionHUDView: View {
                 Text(localized.detail)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
@@ -87,24 +88,35 @@ private struct SessionHUDView: View {
     }
 
     private var localized: LocalizedSessionHUD {
-        text.sessionHUD(kind)
+        text.sessionHUD(
+            presentation.kind,
+            actualDuration: presentation.event?.actualDuration
+        )
     }
 
     private var symbolName: String {
-        switch kind {
+        switch presentation.kind {
         case .started:
-            return "timer.circle.fill"
+            return "timer"
+        case .completed:
+            return "checkmark"
+        case .away:
+            return "figure.walk"
         case .cancelled:
-            return "xmark.circle.fill"
+            return "xmark"
         }
     }
 
     private var tint: Color {
-        switch kind {
+        switch presentation.kind {
         case .started:
             return .green
-        case .cancelled:
+        case .completed:
+            return .blue
+        case .away:
             return .orange
+        case .cancelled:
+            return .secondary
         }
     }
 }
@@ -209,7 +221,7 @@ final class SessionHUDController {
 
     private func show(_ presentation: SessionHUDPresentation) {
         let panel = panel ?? makePanel(kind: presentation.kind)
-        updateContent(of: panel, kind: presentation.kind)
+        updateContent(of: panel, presentation: presentation)
 
         let finalFrame = frame(for: panel.frame.size, on: targetScreen())
         let reduceMotion =
@@ -296,12 +308,12 @@ final class SessionHUDController {
     }
 
     private func refreshVisibleCopy() {
-        guard let kind = coordinator.presentation?.kind,
+        guard let presentation = coordinator.presentation,
               let panel,
               panel.isVisible else {
             return
         }
-        updateContent(of: panel, kind: kind)
+        updateContent(of: panel, presentation: presentation)
     }
 
     private func makePanel(kind: SessionHUDKind) -> SessionHUDPanel {
@@ -312,7 +324,14 @@ final class SessionHUDController {
             defer: false
         )
         panel.contentViewController = NSHostingController(
-            rootView: SessionHUDView(kind: kind, text: languageModel.text)
+            rootView: SessionHUDView(
+                presentation: SessionHUDPresentation(
+                    sequence: 0,
+                    kind: kind,
+                    dismissAt: .distantFuture
+                ),
+                text: languageModel.text
+            )
         )
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -332,9 +351,12 @@ final class SessionHUDController {
 
     private func updateContent(
         of panel: SessionHUDPanel,
-        kind: SessionHUDKind
+        presentation: SessionHUDPresentation
     ) {
-        let view = SessionHUDView(kind: kind, text: languageModel.text)
+        let view = SessionHUDView(
+            presentation: presentation,
+            text: languageModel.text
+        )
         if let hostingController =
             panel.contentViewController as? NSHostingController<SessionHUDView> {
             hostingController.rootView = view

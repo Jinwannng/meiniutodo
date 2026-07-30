@@ -147,7 +147,10 @@ public struct AppLocalization: Equatable, Sendable {
         remaining
     }
 
-    public func sessionHUD(_ kind: SessionHUDKind) -> LocalizedSessionHUD {
+    public func sessionHUD(
+        _ kind: SessionHUDKind,
+        actualDuration: TimeInterval? = nil
+    ) -> LocalizedSessionHUD {
         switch (language, kind) {
         case (.english, .started):
             return LocalizedSessionHUD(
@@ -159,6 +162,22 @@ public struct AppLocalization: Equatable, Sendable {
                 title: "Session Cancelled",
                 detail: "Ready when you want to begin again."
             )
+        case (.english, .completed):
+            return LocalizedSessionHUD(
+                title: "Session Completed",
+                detail: englishEndDetail(
+                    actualDuration,
+                    fallback: "This Session has ended."
+                )
+            )
+        case (.english, .away):
+            return LocalizedSessionHUD(
+                title: "Session Ended While Away",
+                detail: englishEndDetail(
+                    actualDuration,
+                    fallback: "This Session ended while you were away."
+                )
+            )
         case (.simplifiedChinese, .started):
             return LocalizedSessionHUD(
                 title: "专注已开始",
@@ -168,6 +187,22 @@ public struct AppLocalization: Equatable, Sendable {
             return LocalizedSessionHUD(
                 title: "专注已取消",
                 detail: "准备好后可以再次开始。"
+            )
+        case (.simplifiedChinese, .completed):
+            return LocalizedSessionHUD(
+                title: "本次专注已完成",
+                detail: chineseEndDetail(
+                    actualDuration,
+                    fallback: "本次专注已经结束。"
+                )
+            )
+        case (.simplifiedChinese, .away):
+            return LocalizedSessionHUD(
+                title: "本次专注因离开结束",
+                detail: chineseEndDetail(
+                    actualDuration,
+                    fallback: "本次专注因离开结束。"
+                )
             )
         }
     }
@@ -237,28 +272,72 @@ public struct AppLocalization: Equatable, Sendable {
         }
     }
 
-    public func reminder(_ reminder: SessionEndReminder) -> LocalizedReminder {
+    public func reminder(
+        _ reminder: SessionEndReminder,
+        actualDuration: TimeInterval? = nil
+    ) -> LocalizedReminder {
         switch (language, reminder) {
         case (.english, .completed):
             return LocalizedReminder(
                 title: "Session completed",
-                body: "Your Session has ended."
+                body: englishReminderBody(
+                    actualDuration,
+                    fallback: "Your Session has ended."
+                )
             )
         case (.english, .away):
             return LocalizedReminder(
                 title: "Session ended because you were away",
-                body: "The Away Grace Period elapsed before you returned."
+                body: englishAwayReminderBody(
+                    actualDuration,
+                    fallback: "The Away Grace Period elapsed before you returned."
+                )
             )
         case (.simplifiedChinese, .completed):
             return LocalizedReminder(
                 title: "专注已完成",
-                body: "本次专注已经结束。"
+                body: chineseEndDetail(
+                    actualDuration,
+                    fallback: "本次专注已经结束。"
+                )
             )
         case (.simplifiedChinese, .away):
             return LocalizedReminder(
                 title: "专注因离开而结束",
-                body: "你未在离开宽限期内返回。"
+                body: chineseAwayReminderBody(
+                    actualDuration,
+                    fallback: "你未在离开宽限期内返回。"
+                )
             )
+        }
+    }
+
+    public func durationUnit(_ unit: DurationInputUnit) -> String {
+        switch (language, unit) {
+        case (.english, .minutes): return "min"
+        case (.english, .seconds): return "sec"
+        case (.simplifiedChinese, .minutes): return "分钟"
+        case (.simplifiedChinese, .seconds): return "秒"
+        }
+    }
+
+    public func durationInputError(
+        _ error: DurationInputError,
+        range: ClosedRange<TimeInterval>
+    ) -> String {
+        switch (language, error) {
+        case (.english, .empty):
+            return "Enter a duration."
+        case (.english, .malformed):
+            return "Use a number or 45m, 30s, or 1m30s."
+        case (.english, .outOfRange):
+            return "Use a value from \(duration(range.lowerBound)) to \(duration(range.upperBound))."
+        case (.simplifiedChinese, .empty):
+            return "请输入时长。"
+        case (.simplifiedChinese, .malformed):
+            return "请输入数字，或使用 45m、30s、1m30s。"
+        case (.simplifiedChinese, .outOfRange):
+            return "请输入 \(duration(range.lowerBound)) 至 \(duration(range.upperBound)) 之间的值。"
         }
     }
 
@@ -350,5 +429,79 @@ public struct AppLocalization: Equatable, Sendable {
     private func chineseAge(_ age: TimeInterval) -> String {
         if age < 1 { return "不到 1 秒" }
         return "\(Int(age.rounded())) 秒"
+    }
+
+    private func englishEndDetail(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "This Session lasted \(englishDurationPhrase(actualDuration))."
+    }
+
+    private func chineseEndDetail(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "本次专注共 \(chineseDurationPhrase(actualDuration))。"
+    }
+
+    private func englishReminderBody(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "Your Session lasted \(englishDurationPhrase(actualDuration))."
+    }
+
+    private func englishAwayReminderBody(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "Your Session ended while you were away after \(englishDurationPhrase(actualDuration))."
+    }
+
+    private func chineseAwayReminderBody(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "本次专注因离开结束，共 \(chineseDurationPhrase(actualDuration))。"
+    }
+
+    private func englishDurationPhrase(_ seconds: TimeInterval) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let minutes = totalSeconds / 60
+        let remainingSeconds = totalSeconds % 60
+
+        if remainingSeconds == 0 {
+            return minutes == 1 ? "1 minute" : "\(minutes) minutes"
+        }
+        if minutes == 0 {
+            return totalSeconds == 1
+                ? "1 second"
+                : "\(totalSeconds) seconds"
+        }
+        let minutePart = minutes == 1 ? "1 minute" : "\(minutes) minutes"
+        let secondPart = remainingSeconds == 1
+            ? "1 second"
+            : "\(remainingSeconds) seconds"
+        return "\(minutePart) \(secondPart)"
+    }
+
+    private func chineseDurationPhrase(_ seconds: TimeInterval) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let minutes = totalSeconds / 60
+        let remainingSeconds = totalSeconds % 60
+
+        if remainingSeconds == 0 {
+            return "\(minutes) 分钟"
+        }
+        if minutes == 0 {
+            return "\(totalSeconds) 秒"
+        }
+        return "\(minutes) 分钟 \(remainingSeconds) 秒"
     }
 }

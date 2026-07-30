@@ -50,7 +50,7 @@ struct SessionSettingsTabsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(4)
             }
-            .frame(height: 196)
+            .frame(height: 224)
         }
         .frame(maxWidth: .infinity)
     }
@@ -249,25 +249,14 @@ struct SessionSettingsTabsView: View {
         step: TimeInterval,
         onChange: @escaping (TimeInterval) -> Void
     ) -> some View {
-        Stepper(
-            value: Binding(
-                get: { value },
-                set: onChange
-            ),
-            in: range,
-            step: step
-        ) {
-            HStack(spacing: 10) {
-                Text(title)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text(languageModel.text.duration(value))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-        }
-        .accessibilityLabel(title)
-        .accessibilityValue(languageModel.text.duration(value))
+        DurationSettingRow(
+            title: title,
+            value: value,
+            range: range,
+            step: step,
+            text: languageModel.text,
+            onChange: onChange
+        )
     }
 
     private func boolBinding(
@@ -289,6 +278,153 @@ struct SessionSettingsTabsView: View {
         sessionModel.updateSettings(configuration)
     }
 
+}
+
+private struct DurationSettingRow: View {
+    let title: String
+    let value: TimeInterval
+    let range: ClosedRange<TimeInterval>
+    let step: TimeInterval
+    let text: AppLocalization
+    let onChange: (TimeInterval) -> Void
+
+    @State private var editor: DurationSettingEditor
+    @FocusState private var isFocused: Bool
+
+    init(
+        title: String,
+        value: TimeInterval,
+        range: ClosedRange<TimeInterval>,
+        step: TimeInterval,
+        text: AppLocalization,
+        onChange: @escaping (TimeInterval) -> Void
+    ) {
+        self.title = title
+        self.value = value
+        self.range = range
+        self.step = step
+        self.text = text
+        self.onChange = onChange
+        _editor = State(
+            initialValue: DurationSettingEditor(
+                value: value,
+                range: range
+            )
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                TextField(
+                    "",
+                    text: Binding(
+                        get: { editor.draft },
+                        set: { editor.updateDraft($0) }
+                    )
+                )
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 74)
+                .focused($isFocused)
+                .onSubmit {
+                    commit()
+                }
+                .onExitCommand {
+                    revert()
+                }
+                .onKeyPress(.escape) {
+                    revert()
+                    return .handled
+                }
+                .onKeyPress(
+                    keys: [.upArrow, .downArrow],
+                    phases: [.down, .repeat]
+                ) { keyPress in
+                    applyKeyboardStep(
+                        direction: keyPress.key == .upArrow ? 1 : -1
+                    )
+                    return .handled
+                }
+
+                Text(text.durationUnit(editor.displayedUnit))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 42, alignment: .leading)
+
+                Stepper(
+                    "",
+                    value: Binding(
+                        get: { value },
+                        set: { newValue in
+                            editor.revert()
+                            isFocused = false
+                            editor.syncCommittedValue(newValue)
+                            onChange(newValue)
+                        }
+                    ),
+                    in: range,
+                    step: step
+                )
+                .labelsHidden()
+                .fixedSize()
+            }
+
+            if let error = editor.validationError {
+                Text(text.durationInputError(error, range: range))
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+        .accessibilityValue(text.duration(value))
+        .onAppear {
+            editor.syncCommittedValue(value)
+        }
+        .onChange(of: value) { _, newValue in
+            guard !isFocused else { return }
+            editor.syncCommittedValue(newValue)
+        }
+        .onChange(of: isFocused) { _, focused in
+            if focused {
+                editor.beginEditing()
+            } else {
+                commit()
+            }
+        }
+    }
+
+    private func commit() {
+        guard editor.isEditing else { return }
+
+        switch editor.commit() {
+        case .committed(let newValue):
+            onChange(newValue)
+        case .rejected:
+            break
+        }
+    }
+
+    private func revert() {
+        editor.revert()
+        isFocused = false
+    }
+
+    private func applyKeyboardStep(direction: TimeInterval) {
+        let nextValue = min(
+            max(editor.value + direction * step, range.lowerBound),
+            range.upperBound
+        )
+        editor.revert()
+        isFocused = false
+        editor.syncCommittedValue(nextValue)
+        onChange(nextValue)
+    }
 }
 
 struct SessionSettingsView: View {
