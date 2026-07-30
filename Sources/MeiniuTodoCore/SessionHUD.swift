@@ -7,6 +7,42 @@ public enum SessionHUDKind: Equatable, Sendable {
     case cancelled
 }
 
+public enum SessionHUDPlacement {
+    public static let physicalBottomInset: CGFloat = 96
+    public static let visibleFrameBottomInset: CGFloat = 24
+
+    public static func frame(
+        for size: CGSize,
+        screenFrame: CGRect,
+        visibleFrame: CGRect
+    ) -> CGRect {
+        let requestedY = max(
+            screenFrame.minY + physicalBottomInset,
+            visibleFrame.minY + visibleFrameBottomInset
+        )
+        let maximumY = screenFrame.maxY - size.height
+        let originY: CGFloat
+
+        if requestedY <= maximumY {
+            originY = requestedY
+        } else {
+            // The normal lower anchor is impossible on an unusually small
+            // display. Keep the complete HUD on the physical screen instead.
+            originY = max(
+                screenFrame.minY,
+                min(requestedY, maximumY)
+            )
+        }
+
+        return CGRect(
+            x: screenFrame.midX - size.width / 2,
+            y: originY,
+            width: size.width,
+            height: size.height
+        )
+    }
+}
+
 public struct SessionHUDPresentation: Equatable, Sendable {
     public let sequence: UInt
     public let kind: SessionHUDKind

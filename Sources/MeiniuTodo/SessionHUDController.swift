@@ -123,6 +123,8 @@ private struct SessionHUDView: View {
 
 @MainActor
 final class SessionHUDController {
+    private static let hudSize = NSSize(width: 340, height: 126)
+
     private let sessionModel: SessionModel
     private let languageModel: AppLanguageModel
 
@@ -222,8 +224,15 @@ final class SessionHUDController {
     private func show(_ presentation: SessionHUDPresentation) {
         let panel = panel ?? makePanel(kind: presentation.kind)
         updateContent(of: panel, presentation: presentation)
+        panel.setContentSize(Self.hudSize)
+        panel.contentView?.layoutSubtreeIfNeeded()
 
-        let finalFrame = frame(for: panel.frame.size, on: targetScreen())
+        let screen = targetScreen()
+        let finalFrame = SessionHUDPlacement.frame(
+            for: Self.hudSize,
+            screenFrame: screen.frame,
+            visibleFrame: screen.visibleFrame
+        )
         let reduceMotion =
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let wasVisible = panel.isVisible
@@ -318,7 +327,7 @@ final class SessionHUDController {
 
     private func makePanel(kind: SessionHUDKind) -> SessionHUDPanel {
         let panel = SessionHUDPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 126),
+            contentRect: NSRect(origin: .zero, size: Self.hudSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -380,22 +389,6 @@ final class SessionHUDController {
         }
 
         return NSScreen.main ?? NSScreen.screens[0]
-    }
-
-    private func frame(
-        for size: NSSize,
-        on screen: NSScreen
-    ) -> NSRect {
-        let bottomEdge = max(
-            screen.frame.minY + 96,
-            screen.visibleFrame.minY + 24
-        )
-        return NSRect(
-            x: screen.frame.midX - size.width / 2,
-            y: bottomEdge,
-            width: size.width,
-            height: size.height
-        )
     }
 
     private func scaledFrame(
