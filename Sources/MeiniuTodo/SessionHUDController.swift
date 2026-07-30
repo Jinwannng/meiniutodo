@@ -31,7 +31,9 @@ private struct SessionHUDView: View {
             )
             .padding(8)
             .frame(width: 280, height: 72)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(localized.title)
+            .accessibilityValue(localized.detail)
     }
 
     private var chrome: some View {
@@ -41,13 +43,7 @@ private struct SessionHUDView: View {
 
     @ViewBuilder
     private var surface: some View {
-        if #available(macOS 26.0, *) {
-            chrome
-                .glassEffect(
-                    .regular.tint(semanticTint),
-                    in: shape
-                )
-        } else if reduceTransparency {
+        if reduceTransparency {
             chrome
                 .background {
                     ZStack {
@@ -61,6 +57,12 @@ private struct SessionHUDView: View {
                         lineWidth: 0.75
                     )
                 }
+        } else if #available(macOS 26.0, *) {
+            chrome
+                .glassEffect(
+                    .regular.tint(semanticTint),
+                    in: shape
+                )
         } else {
             chrome
                 .background {
@@ -330,9 +332,13 @@ final class SessionHUDController {
             panel.contentView?.displayIfNeeded()
         }
 
-        let revealDelay = wasVisible ? 0 : Self.initialRevealDelay
+        let revealDelay = wasVisible || reduceMotion
+            ? 0
+            : Self.initialRevealDelay
         let sequence = presentation.sequence
-        let animationDuration = wasVisible ? 0.12 : 0.22
+        let animationDuration = reduceMotion
+            ? 0
+            : (wasVisible ? 0.12 : 0.22)
         let revealTimer = Timer(
             timeInterval: revealDelay,
             repeats: false
@@ -402,7 +408,7 @@ final class SessionHUDController {
             : scaledFrame(finalFrame.offsetBy(dx: 0, dy: -6), scale: 0.98)
 
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = reduceMotion ? 0.16 : 0.20
+            context.duration = reduceMotion ? 0 : 0.20
             context.timingFunction = CAMediaTimingFunction(
                 name: .easeIn
             )

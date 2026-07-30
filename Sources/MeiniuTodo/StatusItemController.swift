@@ -347,12 +347,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     @objc
     private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(
-            options: [
-                .applicationVersion: "0.2 (Demo)",
-                .version: "2"
-            ]
-        )
+        NSApp.orderFrontStandardAboutPanel()
     }
 
     @objc
