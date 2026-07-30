@@ -17,7 +17,7 @@ private struct SessionHUDView: View {
     private var reduceTransparency
 
     private let shape = RoundedRectangle(
-        cornerRadius: 28,
+        cornerRadius: 18,
         style: .continuous
     )
 
@@ -25,18 +25,18 @@ private struct SessionHUDView: View {
         glassSurface
             .overlay {
                 shape.strokeBorder(
-                    Color.white.opacity(reduceTransparency ? 0.18 : 0.28),
+                    tint.opacity(reduceTransparency ? 0.52 : 0.38),
                     lineWidth: 0.8
                 )
             }
             .shadow(
                 color: Color.black.opacity(0.24),
-                radius: 24,
+                radius: 16,
                 x: 0,
-                y: 12
+                y: 8
             )
-            .padding(18)
-            .frame(width: 340, height: 126)
+            .padding(10)
+            .frame(width: 300, height: 92)
             .accessibilityElement(children: .combine)
     }
 
@@ -48,34 +48,42 @@ private struct SessionHUDView: View {
                     Color(nsColor: .windowBackgroundColor),
                     in: shape
                 )
+                .overlay {
+                    shape.fill(tint.opacity(0.24))
+                }
         } else if #available(macOS 26.0, *) {
             content
                 .glassEffect(
-                    .regular.tint(tint.opacity(0.16)),
+                    .regular.tint(tint.opacity(0.28)),
                     in: shape
                 )
+                .overlay {
+                    shape.fill(tint.opacity(0.08))
+                }
         } else {
             content
                 .background(.ultraThinMaterial, in: shape)
+                .overlay {
+                    shape.fill(tint.opacity(0.18))
+                }
         }
     }
 
     private var content: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
             Image(systemName: symbolName)
-                .font(.system(size: 31, weight: .semibold))
+                .font(.system(size: 24, weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(tint)
-                .frame(width: 48, height: 48)
-                .background(tint.opacity(0.13), in: Circle())
+                .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(localized.title)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.primary)
 
                 Text(localized.detail)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -83,8 +91,8 @@ private struct SessionHUDView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
     }
 
     private var localized: LocalizedSessionHUD {
@@ -123,7 +131,7 @@ private struct SessionHUDView: View {
 
 @MainActor
 final class SessionHUDController {
-    private static let hudSize = NSSize(width: 340, height: 126)
+    private static let hudSize = NSSize(width: 300, height: 92)
 
     private let sessionModel: SessionModel
     private let languageModel: AppLanguageModel

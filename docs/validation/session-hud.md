@@ -13,8 +13,9 @@ This protocol verifies Issues 09 and 10 on a real Mac. Run the freshly built
   localized copy, such as “Session Ended While Away” / “本次专注因离开结束”。
 - Cancelled HUD: a neutral hierarchical xmark symbol with localized
   “Session Cancelled” / “专注已取消” copy.
-- The surface is compact, translucent, continuously rounded, and visually
-  separated from content behind it by a restrained highlight and shadow.
+- The surface is compact, translucent, state-tinted, and continuously rounded;
+  the status color is integrated into the glass surface rather than isolated in
+  a separate circular badge.
 - The HUD is horizontally centered near the bottom of the active display,
   above the conventional bottom-Dock region.
 - The HUD never takes focus, blocks pointer input, or moves/closes an open menu
