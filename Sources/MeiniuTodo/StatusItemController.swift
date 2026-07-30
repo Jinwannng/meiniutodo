@@ -9,6 +9,26 @@ final class MenuBarPanelModel: ObservableObject {
 
 @MainActor
 final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate {
+    private static let countdownFont =
+        NSFont(
+            name: "JetBrainsMono-Regular",
+            size: NSFont.systemFontSize
+        )
+        ?? NSFont.monospacedDigitSystemFont(
+            ofSize: NSFont.systemFontSize,
+            weight: .regular
+        )
+
+    private static let countdownStatusItemLength: CGFloat = {
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: countdownFont
+        ]
+        let titleWidth = (" 000:00" as NSString)
+            .size(withAttributes: attributes)
+            .width
+        return NSStatusItem.squareLength + titleWidth + 20
+    }()
+
     private let sessionModel: SessionModel
     private let activityModel: ActivityModel
     private let languageModel: AppLanguageModel
@@ -21,6 +41,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     private var activityObservation: AnyCancellable?
     private var languageObservation: AnyCancellable?
     private var statusItemUpdatePending = false
+    private var hasReservedCountdownWidth = false
 
     init(
         sessionModel: SessionModel,
@@ -116,11 +137,23 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         button.image = image
         if sessionModel.configuration.showsRemainingTime,
            let remaining = sessionModel.remainingDescription {
-            button.title = " " + languageModel.text.menuBarCountdown(
-                remaining: remaining
+            statusItem.length = Self.countdownStatusItemLength
+            hasReservedCountdownWidth = true
+            button.attributedTitle = NSAttributedString(
+                string: " " + languageModel.text.menuBarCountdown(
+                    remaining: remaining
+                ),
+                attributes: [
+                    .font: Self.countdownFont,
+                    .foregroundColor: NSColor.labelColor
+                ]
             )
         } else {
-            button.title = ""
+            button.attributedTitle = NSAttributedString(string: "")
+            if hasReservedCountdownWidth {
+                statusItem.length = NSStatusItem.variableLength
+                hasReservedCountdownWidth = false
+            }
         }
         button.toolTip = "MeiniuTodo — " + stateTitle
         button.setAccessibilityLabel(stateTitle)
