@@ -138,6 +138,7 @@ public enum SessionCommand: Equatable, Sendable {
     case systemAway(at: Date)
     case systemAvailable(isActive: Bool, at: Date)
     case passiveEngagement(isPresent: Bool, at: Date)
+    case extend(by: TimeInterval, at: Date)
     case settingsChanged(configuration: SessionConfiguration, at: Date)
 }
 
@@ -410,6 +411,28 @@ public struct SessionEngine: Sendable {
             }
             return update(at: now)
 
+        case .extend(let interval, let now):
+            guard interval.isFinite,
+                  interval > 0,
+                  state == .running || state == .awayGrace,
+                  let startedAt = activeSessionStartedAt,
+                  let currentDeadline = deadline else {
+                return update(at: now)
+            }
+
+            let current = handle(.advance(to: now))
+            guard current.outcome == nil else { return current }
+
+            let maximumDeadline = startedAt.addingTimeInterval(
+                SessionSettingRange.duration.upperBound
+            )
+            deadline = min(
+                currentDeadline.addingTimeInterval(interval),
+                maximumDeadline
+            )
+            activeSessionDuration = deadline?.timeIntervalSince(startedAt)
+            return update(at: now)
+
         case .settingsChanged(let newConfiguration, let now):
             let activationWindowChanged =
                 newConfiguration.activationWindow != configuration.activationWindow
@@ -591,7 +614,11 @@ public struct SessionEngine: Sendable {
             remaining: remaining,
             outcome: outcome,
             event: event,
-            startMode: startMode
+            startMode: startMode ?? (
+                state == .running || state == .awayGrace
+                    ? activeSessionStartMode
+                    : nil
+            )
         )
     }
 }

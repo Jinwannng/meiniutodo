@@ -134,19 +134,22 @@ public struct RecentSessionOutcome: Codable, Equatable, Sendable {
     public let endedAt: Date
     public let actualDuration: TimeInterval
     public let continuity: SessionContinuity
+    public let deliveryContext: SessionDeliveryContext
 
     public init(
         id: UUID,
         outcome: SessionOutcome,
         endedAt: Date,
         actualDuration: TimeInterval,
-        continuity: SessionContinuity
+        continuity: SessionContinuity,
+        deliveryContext: SessionDeliveryContext = .live
     ) {
         self.id = id
         self.outcome = outcome
         self.endedAt = endedAt
         self.actualDuration = actualDuration
         self.continuity = continuity
+        self.deliveryContext = deliveryContext
     }
 
     public init(event: SessionEvent) {
@@ -155,8 +158,32 @@ public struct RecentSessionOutcome: Codable, Equatable, Sendable {
             outcome: event.outcome,
             endedAt: event.endedAt,
             actualDuration: event.actualDuration,
-            continuity: event.continuity
+            continuity: event.continuity,
+            deliveryContext: event.deliveryContext
         )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, outcome, endedAt, actualDuration, continuity, deliveryContext
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        outcome = try container.decode(SessionOutcome.self, forKey: .outcome)
+        endedAt = try container.decode(Date.self, forKey: .endedAt)
+        actualDuration = try container.decode(
+            TimeInterval.self,
+            forKey: .actualDuration
+        )
+        continuity = try container.decode(
+            SessionContinuity.self,
+            forKey: .continuity
+        )
+        deliveryContext = try container.decodeIfPresent(
+            SessionDeliveryContext.self,
+            forKey: .deliveryContext
+        ) ?? .live
     }
 }
 

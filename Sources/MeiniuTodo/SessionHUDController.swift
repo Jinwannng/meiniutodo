@@ -94,7 +94,8 @@ private struct SessionHUDView: View {
     private var localized: LocalizedSessionHUD {
         text.sessionHUD(
             presentation.kind,
-            actualDuration: presentation.event?.actualDuration,
+            actualDuration: presentation.event?.actualDuration
+                ?? presentation.returnReceipt?.actualDuration,
             continuity: presentation.event?.continuity,
             copySeed: presentation.event?.id
         )
@@ -109,6 +110,8 @@ private struct SessionHUDView: View {
             baseIcon("checkmark")
         case .away:
             baseIcon("figure.walk")
+        case .returnedAfterAway:
+            baseIcon("arrow.uturn.backward")
         case .cancelled:
             ZStack(alignment: .bottomTrailing) {
                 baseIcon("timer")
@@ -155,6 +158,9 @@ private struct SessionHUDView: View {
         case .away:
             return Color(nsColor: .systemOrange)
                 .opacity(0.15 * intensityMultiplier)
+        case .returnedAfterAway:
+            return Color(nsColor: .systemTeal)
+                .opacity(0.13 * intensityMultiplier)
         case .cancelled:
             return Color(nsColor: .systemRed)
                 .opacity(0.16 * intensityMultiplier)
@@ -175,6 +181,7 @@ final class SessionHUDController {
     private var dismissTimer: Timer?
     private var revealTimer: Timer?
     private var sessionObservation: AnyCancellable?
+    private var returnReceiptObservation: AnyCancellable?
     private var settingsObservation: AnyCancellable?
     private var languageObservation: AnyCancellable?
     private var visibleSequence: UInt?
@@ -192,6 +199,7 @@ final class SessionHUDController {
         )
 
         observeSession()
+        observeReturnReceipt()
         observeSettings()
         observeLanguage()
     }
@@ -214,6 +222,27 @@ final class SessionHUDController {
                     self?.receive(update)
                 }
             }
+    }
+
+    private func observeReturnReceipt() {
+        returnReceiptObservation = sessionModel.$returnReceiptPresentation
+            .compactMap { $0 }
+            .sink { [weak self] receipt in
+                DispatchQueue.main.async {
+                    self?.receiveReturnReceipt(receipt)
+                }
+            }
+    }
+
+    private func receiveReturnReceipt(_ receipt: AwayReturnReceipt) {
+        guard let presentation = coordinator.presentReturnReceipt(
+            receipt,
+            enabled: sessionModel.configuration.showsSessionHUD,
+            at: Date()
+        ) else {
+            return
+        }
+        show(presentation)
     }
 
     private func observeSettings() {

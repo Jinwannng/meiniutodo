@@ -27,6 +27,21 @@ struct MenuBarPanelView: View {
             .buttonStyle(LiquidPrimaryButtonStyle())
             .onHover { primaryButtonHovered = $0 }
 
+            if sessionModel.isRunning {
+                HStack(spacing: 8) {
+                    Button(languageModel.text.extendSession(minutes: 5)) {
+                        sessionModel.extend(by: 5 * 60)
+                    }
+                    Button(languageModel.text.extendSession(minutes: 10)) {
+                        sessionModel.extend(by: 10 * 60)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityElement(children: .contain)
+            }
+
             SessionSettingsTabsView(
                 sessionModel: sessionModel,
                 activityModel: activityModel,

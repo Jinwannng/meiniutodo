@@ -77,6 +77,64 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertNil(update.outcome)
     }
 
+    func testExtendingRunningSessionMovesOnlyItsSessionDeadline() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(duration: 60)
+        )
+        _ = engine.handle(.start(at: start))
+
+        let extended = engine.handle(
+            .extend(by: 5 * 60, at: start.addingTimeInterval(30))
+        )
+        let originalDeadline = engine.handle(
+            .advance(to: start.addingTimeInterval(60))
+        )
+        let completion = engine.handle(
+            .advance(to: start.addingTimeInterval(360))
+        )
+
+        XCTAssertEqual(extended.remaining, 330)
+        XCTAssertEqual(originalDeadline.state, .running)
+        XCTAssertEqual(completion.outcome, .completed)
+        XCTAssertEqual(completion.event?.actualDuration, 360)
+    }
+
+    func testExtensionCapsTotalSessionAtOneHundredEightyMinutes() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(duration: 179 * 60)
+        )
+        _ = engine.handle(.start(at: start))
+
+        let extended = engine.handle(.extend(by: 10 * 60, at: start))
+
+        XCTAssertEqual(extended.remaining, 180 * 60)
+    }
+
+    func testExtensionDoesNotMoveAwayDeadline() {
+        let start = Date(timeIntervalSince1970: 100)
+        var engine = SessionEngine(
+            configuration: SessionConfiguration(
+                duration: 60,
+                awayGracePeriod: 10
+            )
+        )
+        _ = engine.handle(.start(at: start))
+        _ = engine.handle(
+            .activity(isActive: false, at: start.addingTimeInterval(5))
+        )
+        _ = engine.handle(
+            .extend(by: 10 * 60, at: start.addingTimeInterval(6))
+        )
+
+        let ended = engine.handle(
+            .advance(to: start.addingTimeInterval(15))
+        )
+
+        XCTAssertEqual(ended.outcome, .away)
+    }
+
     func testReturningBeforeAwayDeadlineKeepsOriginalSession() {
         let start = Date(timeIntervalSince1970: 100)
         var engine = SessionEngine(

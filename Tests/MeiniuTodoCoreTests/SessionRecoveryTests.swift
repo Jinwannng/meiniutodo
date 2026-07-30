@@ -52,6 +52,27 @@ final class SessionRecoveryTests: XCTestCase {
         XCTAssertEqual(completion.event?.continuity, .passiveSupported)
     }
 
+    func testRelaunchPreservesExtendedDeadline() {
+        let store = InMemorySessionStore()
+        let start = Date(timeIntervalSince1970: 100)
+        var original = SessionRuntime(
+            configuration: SessionConfiguration(duration: 60),
+            store: store,
+            now: start
+        )
+        _ = original.handle(.start(at: start))
+        _ = original.handle(.extend(by: 5 * 60, at: start))
+
+        let restored = SessionRuntime(
+            configuration: .default,
+            store: store,
+            now: start.addingTimeInterval(60)
+        )
+
+        XCTAssertEqual(restored.update.state, .running)
+        XCTAssertEqual(restored.update.remaining, 5 * 60)
+    }
+
     func testRelaunchRestoresAwayGraceWithOriginalDeadlines() {
         let store = InMemorySessionStore()
         let start = Date(timeIntervalSince1970: 100)

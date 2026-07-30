@@ -15,10 +15,13 @@ final class SessionModel: ObservableObject {
     @Published private(set) var reminderStatus: ReminderStatus?
     @Published private(set) var recentOutcome: RecentSessionOutcome?
     @Published private(set) var passiveEngagementIsSupportingSession = false
+    @Published private(set) var activityStreak: ActivityStreakSnapshot?
+    @Published private(set) var returnReceiptPresentation: AwayReturnReceipt?
 
     private var runtime: SessionRuntime
     private let settingsStore: UserDefaultsSessionSettingsStore
     private let recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore
+    private let returnReceiptStore: UserDefaultsAwayReturnReceiptStore
     private let reminderCoordinator: SessionReminderCoordinator
     private let passiveEngagementSource: any PassiveEngagementEvidenceSource
     private let signatureSoundPlayer = MeiniuSignatureSoundPlayer()
@@ -27,6 +30,8 @@ final class SessionModel: ObservableObject {
     private var deliveredFeedbackEventIDs: Set<UUID> = []
     private var lastPassiveEvidenceReadAt: Date?
     private var cachedPassiveSupport = false
+    private var activityStreakTracker = ActivityStreakTracker()
+    private var pendingReturnReceipt: AwayReturnReceipt?
 
     private static let passiveEvidencePollingInterval: TimeInterval = 15
 
@@ -34,6 +39,7 @@ final class SessionModel: ObservableObject {
         settingsStore: UserDefaultsSessionSettingsStore = .init(),
         sessionStore: UserDefaultsSessionStore = .init(),
         recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore = .init(),
+        returnReceiptStore: UserDefaultsAwayReturnReceiptStore = .init(),
         passiveEngagementSource: any PassiveEngagementEvidenceSource =
             IOPMPassiveEngagementEvidenceSource(),
         reminderCoordinator: SessionReminderCoordinator = .init(
@@ -42,12 +48,14 @@ final class SessionModel: ObservableObject {
     ) {
         self.settingsStore = settingsStore
         self.recentOutcomeStore = recentOutcomeStore
+        self.returnReceiptStore = returnReceiptStore
         self.passiveEngagementSource = passiveEngagementSource
         self.reminderCoordinator = reminderCoordinator
         let configuration = settingsStore.load()
         self.configuration = configuration
         self.reminderStatus = nil
         self.recentOutcome = recentOutcomeStore.load()
+        self.pendingReturnReceipt = returnReceiptStore.load()
         settingsStore.save(configuration)
 
         let runtime = SessionRuntime(
@@ -107,6 +115,7 @@ final class SessionModel: ObservableObject {
 
     func start() {
         clearRecentOutcome()
+        clearPendingReturnReceipt()
         lastOutcome = nil
         apply(runtime.handle(.start(at: Date())))
     }
@@ -115,11 +124,21 @@ final class SessionModel: ObservableObject {
         apply(runtime.handle(.stop(at: Date())))
     }
 
+    func extend(by interval: TimeInterval) {
+        apply(runtime.handle(.extend(by: interval, at: Date())))
+    }
+
     func prepareForExplicitQuit() {
         apply(runtime.cancelForExplicitQuit(at: Date()))
     }
 
     func receive(_ observation: ActivityObservation) {
+        activityStreak = activityStreakTracker.observe(
+            observation,
+            awayGracePeriod: configuration.awayGracePeriod
+        )
+        consumeReturnReceiptIfNeeded(for: observation)
+
         let awaySignal: Bool
         if let signal = observation.systemSignal {
             awaySignal = signal == .systemWillSleep
@@ -283,6 +302,10 @@ final class SessionModel: ObservableObject {
         } else {
             clearRecentOutcome()
         }
+        if let receipt = AwayReturnReceipt(event: event) {
+            pendingReturnReceipt = receipt
+            returnReceiptStore.save(receipt)
+        }
         if feedback.playsSignatureSound {
             signatureSoundPlayer.play(
                 for: feedback.intensity,
@@ -326,6 +349,22 @@ final class SessionModel: ObservableObject {
         passiveEngagementIsSupportingSession = false
         lastPassiveEvidenceReadAt = nil
         cachedPassiveSupport = false
+    }
+
+    private func consumeReturnReceiptIfNeeded(
+        for observation: ActivityObservation
+    ) {
+        guard observation.isActive, let pendingReturnReceipt else { return }
+        clearPendingReturnReceipt()
+        guard pendingReturnReceipt.isEligible(at: observation.observedAt) else {
+            return
+        }
+        returnReceiptPresentation = pendingReturnReceipt
+    }
+
+    private func clearPendingReturnReceipt() {
+        pendingReturnReceipt = nil
+        returnReceiptStore.clear()
     }
 
     private static func format(remaining: TimeInterval) -> String {

@@ -156,6 +156,68 @@ public struct AppLocalization: Equatable, Sendable {
         }
     }
 
+    public func sessionExplanation(
+        state: SessionState,
+        startMode: SessionStartMode?
+    ) -> String {
+        switch (language, state, startMode) {
+        case (.english, .running, .automatic):
+            return "Started automatically after the Activation Window."
+        case (.english, .running, _):
+            return "Started manually and counting down."
+        case (.english, .awayGrace, _):
+            return "Input paused; the original Session deadline still applies."
+        case (.english, .qualifying, _):
+            return "Activity is being confirmed before automatic start."
+        case (.english, .waiting, _):
+            return "No Session is running."
+        case (.simplifiedChinese, .running, .automatic):
+            return "达到启动确认时长后自动开始。"
+        case (.simplifiedChinese, .running, _):
+            return "手动开始，正在按原定截止时间倒计时。"
+        case (.simplifiedChinese, .awayGrace, _):
+            return "输入已暂停，原专注截止时间仍然有效。"
+        case (.simplifiedChinese, .qualifying, _):
+            return "正在确认持续活动，尚未自动开始。"
+        case (.simplifiedChinese, .waiting, _):
+            return "当前没有进行中的专注。"
+        }
+    }
+
+    public func activityStreak(_ duration: TimeInterval) -> String {
+        switch language {
+        case .english:
+            return "Current Activity: \(self.duration(duration))"
+        case .simplifiedChinese:
+            return "当前连续活动：\(self.duration(duration))"
+        }
+    }
+
+    public func extendSession(minutes: Int) -> String {
+        switch language {
+        case .english: return "+\(minutes) min"
+        case .simplifiedChinese: return "延长 \(minutes) 分钟"
+        }
+    }
+
+    public func recentOutcomeDetail(_ outcome: RecentSessionOutcome) -> String {
+        let recovered: String
+        switch (language, outcome.deliveryContext) {
+        case (.english, .live): recovered = ""
+        case (.english, .recovered): recovered = " · recovered after relaunch"
+        case (.simplifiedChinese, .live): recovered = ""
+        case (.simplifiedChinese, .recovered): recovered = " · 重启后恢复确认"
+        }
+        switch language {
+        case .english:
+            return "Last: \(sessionOutcome(outcome.outcome)), "
+                + "\(duration(outcome.actualDuration))\(recovered)"
+        case .simplifiedChinese:
+            return "上次：\(sessionOutcome(outcome.outcome))，"
+                + "\(duration(outcome.actualDuration))\(recovered)"
+        }
+    }
+
     public func menuBarCountdown(remaining: String) -> String {
         remaining
     }
@@ -228,6 +290,14 @@ public struct AppLocalization: Equatable, Sendable {
                     alternate: alternateCopy
                 )
             )
+        case (.english, .returnedAfterAway):
+            return LocalizedSessionHUD(
+                title: "Welcome Back",
+                detail: englishEndDetail(
+                    actualDuration,
+                    fallback: "The last Session ended while you were away."
+                )
+            )
         case (.simplifiedChinese, .started):
             return LocalizedSessionHUD(
                 title: "专注已开始",
@@ -254,6 +324,14 @@ public struct AppLocalization: Equatable, Sendable {
                     actualDuration,
                     fallback: "本次专注因离开结束。",
                     alternate: alternateCopy
+                )
+            )
+        case (.simplifiedChinese, .returnedAfterAway):
+            return LocalizedSessionHUD(
+                title: "你已回来",
+                detail: chineseEndDetail(
+                    actualDuration,
+                    fallback: "上一段专注因离开结束。"
                 )
             )
         }

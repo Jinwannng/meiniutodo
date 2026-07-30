@@ -268,6 +268,33 @@ struct SessionSettingsTabsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Text(
+                languageModel.text.sessionExplanation(
+                    state: sessionModel.update.state,
+                    startMode: sessionModel.update.startMode
+                )
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if let streak = sessionModel.activityStreak {
+                Text(
+                    languageModel.text.activityStreak(
+                        streak.duration(at: activityModel.observation.observedAt)
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            if let recentOutcome = sessionModel.recentOutcome {
+                Text(languageModel.text.recentOutcomeDetail(recentOutcome))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if let signal = activityModel.observation.systemSignal {
                 Text(languageModel.text.lifecycle(signal))
                     .font(.caption)

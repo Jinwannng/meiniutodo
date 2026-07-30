@@ -4,6 +4,7 @@ public enum SessionHUDKind: Equatable, Sendable {
     case started
     case completed
     case away
+    case returnedAfterAway
     case cancelled
 }
 
@@ -48,6 +49,7 @@ public struct SessionHUDPresentation: Equatable, Sendable {
     public let kind: SessionHUDKind
     public let dismissAt: Date
     public let event: SessionEvent?
+    public let returnReceipt: AwayReturnReceipt?
     public let intensity: SessionFeedbackIntensity
 
     public init(
@@ -55,12 +57,14 @@ public struct SessionHUDPresentation: Equatable, Sendable {
         kind: SessionHUDKind,
         dismissAt: Date,
         event: SessionEvent? = nil,
+        returnReceipt: AwayReturnReceipt? = nil,
         intensity: SessionFeedbackIntensity = .strongest
     ) {
         self.sequence = sequence
         self.kind = kind
         self.dismissAt = dismissAt
         self.event = event
+        self.returnReceipt = returnReceipt
         self.intensity = intensity
     }
 }
@@ -140,6 +144,24 @@ public struct SessionHUDCoordinator: Sendable {
 
         self.presentation = nil
         return true
+    }
+
+    @discardableResult
+    public mutating func presentReturnReceipt(
+        _ receipt: AwayReturnReceipt,
+        enabled: Bool,
+        at now: Date
+    ) -> SessionHUDPresentation? {
+        guard enabled else { return nil }
+        presentation = SessionHUDPresentation(
+            sequence: nextSequence,
+            kind: .returnedAfterAway,
+            dismissAt: now.addingTimeInterval(duration),
+            returnReceipt: receipt,
+            intensity: .muted
+        )
+        nextSequence &+= 1
+        return presentation
     }
 
     private mutating func present(
