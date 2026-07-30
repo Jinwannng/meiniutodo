@@ -50,6 +50,16 @@ final class AppLocalizationTests: XCTestCase {
         )
     }
 
+    func testTimingHelpLabelAndNoteAreLocalized() {
+        let english = AppLocalization(language: .english)
+        let chinese = AppLocalization(language: .simplifiedChinese)
+
+        XCTAssertEqual(english[.timingHelp], "Timing information")
+        XCTAssertEqual(chinese[.timingHelp], "计时说明")
+        XCTAssertTrue(english[.timingNote].contains("Activation Window"))
+        XCTAssertTrue(chinese[.timingNote].contains("启动确认时长"))
+    }
+
     func testCompletedAndAwayCopyUsesActualDurationAndStaysDeclarative() {
         let english = AppLocalization(language: .english)
         let chinese = AppLocalization(language: .simplifiedChinese)

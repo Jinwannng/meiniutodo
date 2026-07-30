@@ -57,6 +57,16 @@ struct SessionSettingsTabsView: View {
 
     private var timingSettings: some View {
         VStack(spacing: 10) {
+            HStack {
+                Spacer()
+                Image(systemName: "questionmark.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(languageModel.text[.timingNote])
+                    .accessibilityLabel(languageModel.text[.timingHelp])
+                    .accessibilityValue(languageModel.text[.timingNote])
+            }
+
             durationRow(
                 title: languageModel.text[.sessionDuration],
                 value: sessionModel.configuration.duration,
@@ -83,8 +93,6 @@ struct SessionSettingsTabsView: View {
             ) { value in
                 updateConfiguration { $0.awayGracePeriod = value }
             }
-
-            panelNote(languageModel.text[.timingNote])
 
             Spacer(minLength: 0)
         }

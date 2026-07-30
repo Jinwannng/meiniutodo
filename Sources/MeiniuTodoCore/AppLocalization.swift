@@ -53,6 +53,7 @@ public enum AppTextKey: Sendable {
     case activationWindow
     case awayGracePeriod
     case timingNote
+    case timingHelp
     case autoStart
     case showRemainingTime
     case showSessionHUD
@@ -353,6 +354,7 @@ public struct AppLocalization: Equatable, Sendable {
         case .timingNote:
             return "Activity for the Activation Window starts a Session. "
                 + "Return within Away Grace to keep it; otherwise it ends as Away."
+        case .timingHelp: return "Timing information"
         case .autoStart: return "Start Sessions automatically"
         case .showRemainingTime: return "Show remaining time in menu bar"
         case .showSessionHUD: return "Show Session HUD"
@@ -396,6 +398,7 @@ public struct AppLocalization: Equatable, Sendable {
         case .timingNote:
             return "持续活动达到启动确认时长后会开始专注。"
                 + "在离开宽限期内返回可继续本次专注，否则将因离开而结束。"
+        case .timingHelp: return "计时说明"
         case .autoStart: return "自动开始专注"
         case .showRemainingTime: return "在菜单栏显示剩余时间"
         case .showSessionHUD: return "显示专注 HUD"
