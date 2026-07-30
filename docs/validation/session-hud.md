@@ -107,9 +107,18 @@ Passing behavior:
 1. Keep the popover open while starting and stopping.
 2. Confirm the popover does not move, resize, close, or lose its selected tab.
 3. In both Light and Dark appearances, open each tab and confirm the content
-   panel has a visible boundary and the popover contracts to the tab content
-   without a large empty region below it.
+   group has a quiet translucent boundary and the popover contracts to the tab
+   content without a large empty region below it. The group must not read as a
+   raised white card inside the popover.
 4. Confirm Running shows only the countdown in both English and Chinese.
 5. Disable “Show remaining time in menu bar”.
 6. Confirm Running then shows only the timer icon, while the popover and
    right-click menu retain the full localized state label.
+
+Passing visual hierarchy:
+
+- The native popover is the only top-level material container.
+- The primary Session action is the only accent-colored surface and uses the
+  system Liquid Glass treatment on macOS 26 or later.
+- The segmented tabs remain neutral, with only the selected tab emphasized.
+- Tab content uses a low-contrast grouped boundary without a raised shadow.

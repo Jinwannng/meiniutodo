@@ -21,11 +21,10 @@ struct MenuBarPanelView: View {
                 }
             } label: {
                 Text(primaryButtonTitle)
-                    .font(.body.monospacedDigit())
+                    .font(.body.weight(.semibold).monospacedDigit())
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(LiquidPrimaryButtonStyle())
             .onHover { primaryButtonHovered = $0 }
 
             SessionSettingsTabsView(
@@ -59,6 +58,63 @@ struct MenuBarPanelView: View {
         }
 
         return languageModel.text[.startSession]
+    }
+}
+
+private struct LiquidPrimaryButtonStyle: ButtonStyle {
+    private let shape = RoundedRectangle(
+        cornerRadius: 9,
+        style: .continuous
+    )
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if #available(macOS 26.0, *) {
+            configuration.label
+                .foregroundStyle(.white)
+                .padding(.vertical, 8)
+                .background(
+                    Color(nsColor: .controlAccentColor).opacity(0.58),
+                    in: shape
+                )
+                .glassEffect(
+                    .regular.tint(
+                        Color(nsColor: .controlAccentColor).opacity(0.78)
+                    ),
+                    in: shape
+                )
+                .overlay {
+                    shape.strokeBorder(
+                        Color.white.opacity(0.18),
+                        lineWidth: 0.8
+                    )
+                }
+                .opacity(configuration.isPressed ? 0.82 : 1)
+                .scaleEffect(configuration.isPressed ? 0.985 : 1)
+        } else {
+            configuration.label
+                .foregroundStyle(.white)
+                .padding(.vertical, 8)
+                .background(
+                    LinearGradient(
+                        colors: [
+                            Color(nsColor: .controlAccentColor).opacity(0.90),
+                            Color(nsColor: .controlAccentColor),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    in: shape
+                )
+                .overlay {
+                    shape.strokeBorder(
+                        Color.white.opacity(0.16),
+                        lineWidth: 0.8
+                    )
+                }
+                .opacity(configuration.isPressed ? 0.82 : 1)
+                .scaleEffect(configuration.isPressed ? 0.985 : 1)
+        }
     }
 }
 

@@ -35,6 +35,7 @@ struct SessionSettingsTabsView: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
+            .tint(Color(nsColor: .systemGray))
             .frame(maxWidth: .infinity)
 
             Group {
@@ -48,24 +49,18 @@ struct SessionSettingsTabsView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(12)
+            .padding(10)
             .background(
-                Color(nsColor: .controlBackgroundColor),
+                Color.primary.opacity(0.025),
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(
-                        Color.primary.opacity(0.12),
-                        lineWidth: 1
+                        Color.primary.opacity(0.09),
+                        lineWidth: 0.8
                     )
             }
-            .shadow(
-                color: Color.black.opacity(0.06),
-                radius: 3,
-                x: 0,
-                y: 1
-            )
         }
         .frame(maxWidth: .infinity)
     }
