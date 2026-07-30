@@ -19,6 +19,7 @@ public struct SessionConfiguration: Equatable, Sendable {
     public var activationWindow: TimeInterval
     public var autoStartEnabled: Bool
     public var showsRemainingTime: Bool
+    public var showsSessionHUD: Bool
     public var endRemindersEnabled: Bool
 
     public init(
@@ -27,6 +28,7 @@ public struct SessionConfiguration: Equatable, Sendable {
         activationWindow: TimeInterval = 60,
         autoStartEnabled: Bool = true,
         showsRemainingTime: Bool = true,
+        showsSessionHUD: Bool = true,
         endRemindersEnabled: Bool = false
     ) {
         self.duration = duration
@@ -34,6 +36,7 @@ public struct SessionConfiguration: Equatable, Sendable {
         self.activationWindow = activationWindow
         self.autoStartEnabled = autoStartEnabled
         self.showsRemainingTime = showsRemainingTime
+        self.showsSessionHUD = showsSessionHUD
         self.endRemindersEnabled = endRemindersEnabled
     }
 

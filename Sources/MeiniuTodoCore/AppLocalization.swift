@@ -55,6 +55,7 @@ public enum AppTextKey: Sendable {
     case timingNote
     case autoStart
     case showRemainingTime
+    case showSessionHUD
     case enableEndReminders
     case reminderHelp
     case language
@@ -80,6 +81,16 @@ public struct LocalizedReminder: Equatable, Sendable {
     public init(title: String, body: String) {
         self.title = title
         self.body = body
+    }
+}
+
+public struct LocalizedSessionHUD: Equatable, Sendable {
+    public let title: String
+    public let detail: String
+
+    public init(title: String, detail: String) {
+        self.title = title
+        self.detail = detail
     }
 }
 
@@ -132,12 +143,32 @@ public struct AppLocalization: Equatable, Sendable {
         }
     }
 
-    public func menuBarSession(remaining: String) -> String {
-        switch language {
-        case .english:
-            return "Session \(remaining)"
-        case .simplifiedChinese:
-            return "专注 \(remaining)"
+    public func menuBarCountdown(remaining: String) -> String {
+        remaining
+    }
+
+    public func sessionHUD(_ kind: SessionHUDKind) -> LocalizedSessionHUD {
+        switch (language, kind) {
+        case (.english, .started):
+            return LocalizedSessionHUD(
+                title: "Session Started",
+                detail: "Your focus time is underway."
+            )
+        case (.english, .cancelled):
+            return LocalizedSessionHUD(
+                title: "Session Cancelled",
+                detail: "Ready when you want to begin again."
+            )
+        case (.simplifiedChinese, .started):
+            return LocalizedSessionHUD(
+                title: "专注已开始",
+                detail: "本次专注正在进行。"
+            )
+        case (.simplifiedChinese, .cancelled):
+            return LocalizedSessionHUD(
+                title: "专注已取消",
+                detail: "准备好后可以再次开始。"
+            )
         }
     }
 
@@ -245,6 +276,7 @@ public struct AppLocalization: Equatable, Sendable {
                 + "Return within Away Grace to keep it; otherwise it ends as Away."
         case .autoStart: return "Start Sessions automatically"
         case .showRemainingTime: return "Show remaining time in menu bar"
+        case .showSessionHUD: return "Show Session HUD"
         case .enableEndReminders: return "Enable end reminders"
         case .reminderHelp:
             return "Notification permission is requested only after reminders are enabled."
@@ -287,6 +319,7 @@ public struct AppLocalization: Equatable, Sendable {
                 + "在离开宽限期内返回可继续本次专注，否则将因离开而结束。"
         case .autoStart: return "自动开始专注"
         case .showRemainingTime: return "在菜单栏显示剩余时间"
+        case .showSessionHUD: return "显示专注 HUD"
         case .enableEndReminders: return "启用结束提醒"
         case .reminderHelp: return "仅在启用提醒后请求系统通知权限。"
         case .language: return "语言"

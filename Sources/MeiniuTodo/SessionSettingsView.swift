@@ -103,6 +103,11 @@ struct SessionSettingsTabsView: View {
             )
 
             Toggle(
+                languageModel.text[.showSessionHUD],
+                isOn: boolBinding(\.showsSessionHUD)
+            )
+
+            Toggle(
                 languageModel.text[.enableEndReminders],
                 isOn: Binding(
                     get: { sessionModel.configuration.endRemindersEnabled },

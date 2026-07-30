@@ -6,16 +6,17 @@
 
 MeiniuTodo 的 MVP 基础功能已经完成逐轮人工验收，当前版本进入
 **0.2 Demo**。Activity 检测、Session 生命周期、自动开始、Away Grace、
-重新 re-arm、设置持久化、结束提醒、异常恢复和中英文切换均已实现。
+重新 re-arm、设置持久化、结束提醒、异常恢复、中英文切换和 Session HUD
+均已实现并验收。
 
 当前仓库在 `feature/session-engine` 分支。GitHub remote 已配置为
-`Jinwannng/meiniutodo.git`，本地提交尚未推送。
+`Jinwannng/meiniutodo.git`。
 
 ## 进度概览
 
 | 领域 | 状态 | 说明 |
 | --- | --- | --- |
-| 产品方向与 MVP 边界 | 已完成 | 原生、轻量、静默、隐私优先；HUD 不属于 MVP |
+| 产品方向与 MVP 边界 | 已完成 | 原生、轻量、静默、隐私优先；HUD 作为 0.2 Demo 能力加入 |
 | Grill / 决策记录 | 已完成 | 见 `grill-log.md` 与 `PRD.md` |
 | 仓库与 Codex agent 配置 | 已完成 | `AGENTS.md`、领域上下文、Issue 规范已建立 |
 | Xcode 开发环境 | 已完成 | Xcode 26.6 安装在外置 SSD，并已设为当前工具链 |
@@ -28,7 +29,7 @@ MeiniuTodo 的 MVP 基础功能已经完成逐轮人工验收，当前版本进�
 | 结束通知 | 已完成 | 完成/离开通知、显式权限与中英文文案；Issue 07 |
 | 异常恢复 | 已完成 | 最小快照、exactly-once、显式 Quit；Issue 08 |
 | 0.2 Demo | 已完成 | 中英文切换、强化 Active/Inactive 状态图标 |
-| HUD | MVP 之后 | 计划作为后续版本 |
+| Session HUD | 已完成 | 默认开启的启动/取消 Liquid Glass HUD；Issue 09 |
 
 ## 已实现内容
 
@@ -98,7 +99,10 @@ Issue 08 异常恢复与 exactly-once
 
 ## MVP 之后
 
-0.2 Demo 之后考虑通知栏和 HUD 的独立开关，以及 HUD 的 placement、duration、animation、多屏行为；仍不加入自定义声音或通知 action。之后再考虑自动下一个 Session、break、快捷键、历史统计和导出。
+Issue 09 已加入默认开启的 Session HUD 与独立开关，并固定采用下方居中
+placement、短时展示和轻量动画。后续仍可考虑自定义 placement、duration
+和 animation；不加入自定义声音或通知 action。之后再考虑自动下一个
+Session、break、快捷键、历史统计和导出。
 
 ## 关键记录入口
 
@@ -113,7 +117,7 @@ Issue 08 异常恢复与 exactly-once
 
 - Xcode：26.6，build 17F113；Swift：6.3.3。
 - Xcode 路径：`/Volumes/jinwanng Mac SSD 2T/XCODE/Xcode-26.6.0.app`。
-- `swift test`：47/47 通过。
+- `swift test`：55/55 通过。
 - `./scripts/build-app.sh`：通过。
 - App Sandbox entitlement：已验证。
 - ad-hoc code signature：已验证。

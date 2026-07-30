@@ -43,6 +43,7 @@ public enum SessionSettingsKey {
     public static let activationWindow = "meiniuTodo.session.activationWindow"
     public static let autoStartEnabled = "meiniuTodo.session.autoStartEnabled"
     public static let showsRemainingTime = "meiniuTodo.session.showsRemainingTime"
+    public static let showsSessionHUD = "meiniuTodo.session.showsSessionHUD"
     public static let endRemindersEnabled = "meiniuTodo.session.endRemindersEnabled"
 }
 
@@ -77,6 +78,10 @@ public struct UserDefaultsSessionSettingsStore {
                 forKey: SessionSettingsKey.showsRemainingTime,
                 default: defaultsConfiguration.showsRemainingTime
             ),
+            showsSessionHUD: storedBool(
+                forKey: SessionSettingsKey.showsSessionHUD,
+                default: defaultsConfiguration.showsSessionHUD
+            ),
             endRemindersEnabled: storedBool(
                 forKey: SessionSettingsKey.endRemindersEnabled,
                 default: defaultsConfiguration.endRemindersEnabled
@@ -102,6 +107,10 @@ public struct UserDefaultsSessionSettingsStore {
         defaults.set(
             configuration.showsRemainingTime,
             forKey: SessionSettingsKey.showsRemainingTime
+        )
+        defaults.set(
+            configuration.showsSessionHUD,
+            forKey: SessionSettingsKey.showsSessionHUD
         )
         defaults.set(
             configuration.endRemindersEnabled,

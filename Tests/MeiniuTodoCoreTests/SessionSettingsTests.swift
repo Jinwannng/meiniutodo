@@ -10,6 +10,7 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertEqual(configuration.awayGracePeriod, 60)
         XCTAssertTrue(configuration.autoStartEnabled)
         XCTAssertTrue(configuration.showsRemainingTime)
+        XCTAssertTrue(configuration.showsSessionHUD)
         XCTAssertFalse(configuration.endRemindersEnabled)
     }
 
@@ -31,6 +32,7 @@ final class SessionSettingsTests: XCTestCase {
             activationWindow: 30,
             autoStartEnabled: false,
             showsRemainingTime: false,
+            showsSessionHUD: false,
             endRemindersEnabled: true
         )
         store.save(changed)

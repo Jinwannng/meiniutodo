@@ -27,4 +27,26 @@ final class AppLocalizationTests: XCTestCase {
         XCTAssertEqual(reminder.title, "专注因离开而结束")
         XCTAssertEqual(reminder.body, "你未在离开宽限期内返回。")
     }
+
+    func testHUDCopyAndCompactMenuBarCountdownAreLocalized() {
+        let english = AppLocalization(language: .english)
+        let chinese = AppLocalization(language: .simplifiedChinese)
+
+        XCTAssertEqual(english.menuBarCountdown(remaining: "39:59"), "39:59")
+        XCTAssertEqual(chinese.menuBarCountdown(remaining: "39:59"), "39:59")
+
+        XCTAssertEqual(english.sessionHUD(.started).title, "Session Started")
+        XCTAssertEqual(
+            chinese.sessionHUD(.started).title,
+            "专注已开始"
+        )
+        XCTAssertEqual(
+            english.sessionHUD(.cancelled).title,
+            "Session Cancelled"
+        )
+        XCTAssertEqual(
+            chinese.sessionHUD(.cancelled).title,
+            "专注已取消"
+        )
+    }
 }

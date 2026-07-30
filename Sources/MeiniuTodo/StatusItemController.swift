@@ -15,6 +15,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
     private let panelModel = MenuBarPanelModel()
+    private var hudController: SessionHUDController?
 
     private var sessionObservation: AnyCancellable?
     private var activityObservation: AnyCancellable?
@@ -35,6 +36,10 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
 
         super.init()
 
+        hudController = SessionHUDController(
+            sessionModel: sessionModel,
+            languageModel: languageModel
+        )
         configureStatusItem()
         configurePopover()
         observeSession()
@@ -111,7 +116,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         button.image = image
         if sessionModel.configuration.showsRemainingTime,
            let remaining = sessionModel.remainingDescription {
-            button.title = " " + languageModel.text.menuBarSession(
+            button.title = " " + languageModel.text.menuBarCountdown(
                 remaining: remaining
             )
         } else {
@@ -130,6 +135,9 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     @objc
     private func handleStatusItemClick() {
         guard let event = NSApp.currentEvent else { return }
+        hudController?.noteMenuBarInteraction(
+            on: statusItem.button?.window?.screen
+        )
 
         if event.type == .rightMouseUp {
             showContextMenu()
