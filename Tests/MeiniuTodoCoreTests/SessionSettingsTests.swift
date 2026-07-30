@@ -11,7 +11,12 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertTrue(configuration.autoStartEnabled)
         XCTAssertTrue(configuration.showsRemainingTime)
         XCTAssertTrue(configuration.showsSessionHUD)
+        XCTAssertFalse(configuration.showsAutomaticStartHUD)
         XCTAssertFalse(configuration.endRemindersEnabled)
+        XCTAssertEqual(configuration.soundMode, .systemDefault)
+        XCTAssertEqual(configuration.soundVolume, 0.55)
+        XCTAssertTrue(configuration.showsRecentOutcomeMarker)
+        XCTAssertTrue(configuration.showsFinalWarning)
     }
 
     func testSettingsStoreUsesDefaultsAndPersistsChanges() {
@@ -33,7 +38,12 @@ final class SessionSettingsTests: XCTestCase {
             autoStartEnabled: false,
             showsRemainingTime: false,
             showsSessionHUD: false,
-            endRemindersEnabled: true
+            showsAutomaticStartHUD: true,
+            endRemindersEnabled: true,
+            soundMode: .meiniuSignature,
+            soundVolume: 0.8,
+            showsRecentOutcomeMarker: false,
+            showsFinalWarning: false
         )
         store.save(changed)
 
@@ -50,7 +60,8 @@ final class SessionSettingsTests: XCTestCase {
             SessionConfiguration(
                 duration: 1,
                 awayGracePeriod: -10,
-                activationWindow: 9_000
+                activationWindow: 9_000,
+                soundVolume: 2
             )
         )
 
@@ -59,6 +70,7 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertEqual(configuration.duration, 60)
         XCTAssertEqual(configuration.awayGracePeriod, 10)
         XCTAssertEqual(configuration.activationWindow, 1_800)
+        XCTAssertEqual(configuration.soundVolume, 1)
     }
 
     func testDurationParserAcceptsBareAndExplicitForms() {

@@ -90,4 +90,62 @@ final class AppLocalizationTests: XCTestCase {
             "本次专注因离开结束，共 27 分钟。"
         )
     }
+
+    func testFeedbackSettingsAndRecentMarkerStayLocalized() {
+        let english = AppLocalization(language: .english)
+        let chinese = AppLocalization(language: .simplifiedChinese)
+
+        XCTAssertEqual(english[.recentOutcomeMarker], "Show recent outcome marker")
+        XCTAssertEqual(chinese[.recentOutcomeMarker], "显示最近结果标记")
+        XCTAssertEqual(
+            english.recentOutcome("Waiting", outcome: .completed),
+            "Waiting · Last completed"
+        )
+        XCTAssertEqual(
+            chinese.recentOutcome("等待", outcome: .away),
+            "等待 · 上次因离开结束"
+        )
+        XCTAssertEqual(
+            english.soundMode(.systemDefault),
+            "System default"
+        )
+        XCTAssertEqual(
+            chinese.soundMode(.off),
+            "关闭"
+        )
+        XCTAssertEqual(
+            english.soundMode(.meiniuSignature),
+            "Meiniu signature"
+        )
+    }
+
+    func testEndCopyRotationIsDeterministicAndFactual() {
+        let english = AppLocalization(language: .english)
+        let firstSeed = UUID(uuidString: "10000000-0000-0000-0000-000000000000")!
+        let secondSeed = UUID(uuidString: "20000000-0000-0000-0000-000000000000")!
+
+        let first = english.sessionHUD(
+            .completed,
+            actualDuration: 40 * 60,
+            continuity: .uninterrupted,
+            copySeed: firstSeed
+        )
+        let repeatedFirst = english.sessionHUD(
+            .completed,
+            actualDuration: 40 * 60,
+            continuity: .uninterrupted,
+            copySeed: firstSeed
+        )
+        let second = english.sessionHUD(
+            .completed,
+            actualDuration: 40 * 60,
+            continuity: .graceRecovered,
+            copySeed: secondSeed
+        )
+
+        XCTAssertEqual(first, repeatedFirst)
+        XCTAssertNotEqual(first.detail, second.detail)
+        XCTAssertFalse(first.detail.lowercased().contains("uninterrupted"))
+        XCTAssertFalse(second.detail.lowercased().contains("uninterrupted"))
+    }
 }

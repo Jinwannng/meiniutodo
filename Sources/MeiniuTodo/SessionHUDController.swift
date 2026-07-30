@@ -94,7 +94,9 @@ private struct SessionHUDView: View {
     private var localized: LocalizedSessionHUD {
         text.sessionHUD(
             presentation.kind,
-            actualDuration: presentation.event?.actualDuration
+            actualDuration: presentation.event?.actualDuration,
+            continuity: presentation.event?.continuity,
+            copySeed: presentation.event?.id
         )
     }
 
@@ -131,15 +133,31 @@ private struct SessionHUDView: View {
     }
 
     private var semanticTint: Color {
+        let intensityMultiplier: Double
+        switch presentation.intensity {
+        case .strongest:
+            intensityMultiplier = 1
+        case .medium:
+            intensityMultiplier = 0.68
+        case .muted:
+            intensityMultiplier = 0.45
+        case .neutral:
+            intensityMultiplier = 0.85
+        }
+
         switch presentation.kind {
         case .started:
-            return Color(nsColor: .systemGreen).opacity(0.14)
+            return Color(nsColor: .systemGreen)
+                .opacity(0.14 * intensityMultiplier)
         case .completed:
-            return Color(nsColor: .systemBlue).opacity(0.13)
+            return Color(nsColor: .systemBlue)
+                .opacity(0.13 * intensityMultiplier)
         case .away:
-            return Color(nsColor: .systemOrange).opacity(0.15)
+            return Color(nsColor: .systemOrange)
+                .opacity(0.15 * intensityMultiplier)
         case .cancelled:
-            return Color(nsColor: .systemRed).opacity(0.16)
+            return Color(nsColor: .systemRed)
+                .opacity(0.16 * intensityMultiplier)
         }
     }
 }
@@ -224,7 +242,8 @@ final class SessionHUDController {
         let presentation = coordinator.observe(
             update,
             enabled: sessionModel.configuration.showsSessionHUD,
-            at: Date()
+            at: Date(),
+            configuration: sessionModel.configuration
         )
 
         guard let presentation else {
@@ -242,7 +261,8 @@ final class SessionHUDController {
         _ = coordinator.observe(
             sessionModel.update,
             enabled: false,
-            at: Date()
+            at: Date(),
+            configuration: sessionModel.configuration
         )
         dismissImmediately()
     }

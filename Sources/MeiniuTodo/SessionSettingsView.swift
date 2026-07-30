@@ -122,6 +122,72 @@ struct SessionSettingsTabsView: View {
             )
 
             Toggle(
+                languageModel.text[.showAutomaticStartHUD],
+                isOn: boolBinding(\.showsAutomaticStartHUD)
+            )
+
+            Toggle(
+                languageModel.text[.recentOutcomeMarker],
+                isOn: boolBinding(\.showsRecentOutcomeMarker)
+            )
+
+            Toggle(
+                languageModel.text[.finalWarning],
+                isOn: boolBinding(\.showsFinalWarning)
+            )
+
+            HStack {
+                Text(languageModel.text[.soundMode])
+                Spacer()
+                Picker(
+                    languageModel.text[.soundMode],
+                    selection: Binding(
+                        get: { sessionModel.configuration.soundMode },
+                        set: { mode in
+                            updateConfiguration { $0.soundMode = mode }
+                        }
+                    )
+                ) {
+                    ForEach(SessionSoundMode.allCases, id: \.self) { mode in
+                        Text(languageModel.text.soundMode(mode)).tag(mode)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 120)
+            }
+
+            if sessionModel.configuration.soundMode != .off {
+                HStack(spacing: 8) {
+                    Text(languageModel.text[.soundVolume])
+                    Slider(
+                        value: Binding(
+                            get: { sessionModel.configuration.soundVolume },
+                            set: { volume in
+                                updateConfiguration { $0.soundVolume = volume }
+                            }
+                        ),
+                        in: SessionSettingRange.soundVolume
+                    )
+                    Text(
+                        "\(Int((sessionModel.configuration.soundVolume * 100).rounded()))%"
+                    )
+                    .monospacedDigit()
+                    .frame(width: 38, alignment: .trailing)
+                }
+
+                if sessionModel.configuration.soundMode == .meiniuSignature {
+                    HStack {
+                        Spacer()
+                        Button(languageModel.text[.previewSound]) {
+                            sessionModel.previewSound()
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+            }
+
+            Toggle(
                 languageModel.text[.enableEndReminders],
                 isOn: Binding(
                     get: { sessionModel.configuration.endRemindersEnabled },

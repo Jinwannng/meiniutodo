@@ -119,19 +119,21 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         guard let button = statusItem.button else { return }
 
         let stateTitle = displayedStateTitle
+        let finalWarning = sessionModel.isInFinalWarning
         let image = NSImage(
             systemSymbolName: displayedStateSymbol,
             accessibilityDescription: stateTitle
         )
         image?.isTemplate = true
         button.image = image
+        button.contentTintColor = finalWarning ? .systemOrange : nil
         if sessionModel.configuration.showsRemainingTime,
            let remaining = sessionModel.remainingDescription {
             let title = languageModel.text.menuBarCountdown(
                 remaining: remaining
             )
             reserveCountdownWidthIfNeeded(for: button)
-            button.attributedTitle = countdownTitle(title)
+            button.attributedTitle = countdownTitle(title, warning: finalWarning)
         } else {
             button.attributedTitle = NSAttributedString(string: "")
             if hasReservedCountdownWidth {
@@ -160,11 +162,20 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     }
 
     private func countdownTitle(_ text: String) -> NSAttributedString {
+        countdownTitle(text, warning: false)
+    }
+
+    private func countdownTitle(
+        _ text: String,
+        warning: Bool
+    ) -> NSAttributedString {
         NSAttributedString(
             string: " " + text,
             attributes: [
                 .font: Self.countdownFont,
-                .foregroundColor: NSColor.labelColor
+                .foregroundColor: warning
+                    ? NSColor.systemOrange
+                    : NSColor.labelColor
             ]
         )
     }
@@ -183,6 +194,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         )
 
         if event.type == .rightMouseUp {
+            sessionModel.clearAwayMarkerOnMenuOpen()
             showContextMenu()
         } else {
             togglePopover()
@@ -195,6 +207,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            sessionModel.clearAwayMarkerOnMenuOpen()
             NSApp.activate(ignoringOtherApps: true)
             popover.show(
                 relativeTo: button.bounds,
@@ -253,17 +266,35 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     }
 
     private var displayedStateTitle: String {
+        let stateTitle: String
         if sessionModel.update.state == .waiting {
-            return languageModel.text.activityStatus(
+            stateTitle = languageModel.text.activityStatus(
                 isActive: activityModel.observation.isActive
             )
+        } else {
+            stateTitle = languageModel.text.sessionState(sessionModel.update.state)
         }
-        return languageModel.text.sessionState(sessionModel.update.state)
+
+        guard sessionModel.configuration.showsRecentOutcomeMarker,
+              sessionModel.update.state == .waiting,
+              let recentOutcome = sessionModel.recentOutcome else {
+            return stateTitle
+        }
+        return languageModel.text.recentOutcome(
+            stateTitle,
+            outcome: recentOutcome.outcome
+        )
     }
 
     private var displayedStateSymbol: String {
         switch sessionModel.update.state {
         case .waiting:
+            if sessionModel.configuration.showsRecentOutcomeMarker,
+               let outcome = sessionModel.recentOutcome?.outcome {
+                return outcome == .completed
+                    ? "checkmark.circle.fill"
+                    : "figure.walk.circle.fill"
+            }
             return activityModel.statusSymbol
         case .qualifying:
             return "hourglass.circle.fill"

@@ -48,17 +48,20 @@ public struct SessionHUDPresentation: Equatable, Sendable {
     public let kind: SessionHUDKind
     public let dismissAt: Date
     public let event: SessionEvent?
+    public let intensity: SessionFeedbackIntensity
 
     public init(
         sequence: UInt,
         kind: SessionHUDKind,
         dismissAt: Date,
-        event: SessionEvent? = nil
+        event: SessionEvent? = nil,
+        intensity: SessionFeedbackIntensity = .strongest
     ) {
         self.sequence = sequence
         self.kind = kind
         self.dismissAt = dismissAt
         self.event = event
+        self.intensity = intensity
     }
 }
 
@@ -85,7 +88,8 @@ public struct SessionHUDCoordinator: Sendable {
     public mutating func observe(
         _ update: SessionUpdate,
         enabled: Bool,
-        at now: Date
+        at now: Date,
+        configuration: SessionConfiguration = .default
     ) -> SessionHUDPresentation? {
         defer { previousUpdate = update }
 
@@ -105,13 +109,24 @@ public struct SessionHUDCoordinator: Sendable {
         let isInSession = Self.isInSession(update.state)
 
         if eventWasNew, let event = update.event {
-            present(Self.kind(for: event.outcome), at: now, event: event)
+            present(
+                SessionFeedbackPolicy.hudKind(for: event.outcome),
+                at: now,
+                event: event,
+                intensity: Self.intensity(for: event)
+            )
         } else if update.event == nil,
                   let outcome = update.outcome,
                   previousUpdate.outcome != outcome {
-            present(Self.kind(for: outcome), at: now)
+            present(SessionFeedbackPolicy.hudKind(for: outcome), at: now)
         } else if !wasInSession, isInSession {
-            present(.started, at: now)
+            let startMode = update.startMode ?? .manual
+            if let kind = SessionFeedbackPolicy.startHUDKind(
+                for: startMode,
+                configuration: configuration
+            ) {
+                present(kind, at: now)
+            }
         }
 
         return presentation
@@ -130,25 +145,31 @@ public struct SessionHUDCoordinator: Sendable {
     private mutating func present(
         _ kind: SessionHUDKind,
         at now: Date,
-        event: SessionEvent? = nil
+        event: SessionEvent? = nil,
+        intensity: SessionFeedbackIntensity = .strongest
     ) {
         presentation = SessionHUDPresentation(
             sequence: nextSequence,
             kind: kind,
             dismissAt: now.addingTimeInterval(duration),
-            event: event
+            event: event,
+            intensity: intensity
         )
         nextSequence &+= 1
     }
 
-    private static func kind(for outcome: SessionOutcome) -> SessionHUDKind {
-        switch outcome {
+    private static func intensity(
+        for event: SessionEvent
+    ) -> SessionFeedbackIntensity {
+        switch event.outcome {
         case .completed:
-            return .completed
+            return event.continuity == .uninterrupted
+                ? .strongest
+                : .medium
         case .away:
-            return .away
+            return .muted
         case .cancelled:
-            return .cancelled
+            return .neutral
         }
     }
 

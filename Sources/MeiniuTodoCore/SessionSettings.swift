@@ -246,6 +246,7 @@ public enum SessionSettingRange {
     public static let duration: ClosedRange<TimeInterval> = 60...(180 * 60)
     public static let activationWindow: ClosedRange<TimeInterval> = 10...(30 * 60)
     public static let awayGracePeriod: ClosedRange<TimeInterval> = 10...(30 * 60)
+    public static let soundVolume: ClosedRange<Double> = 0...1
 }
 
 public extension SessionConfiguration {
@@ -265,6 +266,11 @@ public extension SessionConfiguration {
             awayGracePeriod,
             in: SessionSettingRange.awayGracePeriod,
             default: Self.default.awayGracePeriod
+        )
+        configuration.soundVolume = Self.validated(
+            soundVolume,
+            in: SessionSettingRange.soundVolume,
+            default: Self.default.soundVolume
         )
         return configuration
     }
@@ -286,7 +292,14 @@ public enum SessionSettingsKey {
     public static let autoStartEnabled = "meiniuTodo.session.autoStartEnabled"
     public static let showsRemainingTime = "meiniuTodo.session.showsRemainingTime"
     public static let showsSessionHUD = "meiniuTodo.session.showsSessionHUD"
+    public static let showsAutomaticStartHUD =
+        "meiniuTodo.feedback.showsAutomaticStartHUD"
     public static let endRemindersEnabled = "meiniuTodo.session.endRemindersEnabled"
+    public static let soundMode = "meiniuTodo.feedback.soundMode"
+    public static let soundVolume = "meiniuTodo.feedback.soundVolume"
+    public static let showsRecentOutcomeMarker =
+        "meiniuTodo.feedback.showsRecentOutcomeMarker"
+    public static let showsFinalWarning = "meiniuTodo.feedback.showsFinalWarning"
 }
 
 public struct UserDefaultsSessionSettingsStore {
@@ -324,9 +337,29 @@ public struct UserDefaultsSessionSettingsStore {
                 forKey: SessionSettingsKey.showsSessionHUD,
                 default: defaultsConfiguration.showsSessionHUD
             ),
+            showsAutomaticStartHUD: storedBool(
+                forKey: SessionSettingsKey.showsAutomaticStartHUD,
+                default: defaultsConfiguration.showsAutomaticStartHUD
+            ),
             endRemindersEnabled: storedBool(
                 forKey: SessionSettingsKey.endRemindersEnabled,
                 default: defaultsConfiguration.endRemindersEnabled
+            ),
+            soundMode: storedSoundMode(
+                forKey: SessionSettingsKey.soundMode,
+                default: defaultsConfiguration.soundMode
+            ),
+            soundVolume: storedTimeInterval(
+                forKey: SessionSettingsKey.soundVolume,
+                default: defaultsConfiguration.soundVolume
+            ),
+            showsRecentOutcomeMarker: storedBool(
+                forKey: SessionSettingsKey.showsRecentOutcomeMarker,
+                default: defaultsConfiguration.showsRecentOutcomeMarker
+            ),
+            showsFinalWarning: storedBool(
+                forKey: SessionSettingsKey.showsFinalWarning,
+                default: defaultsConfiguration.showsFinalWarning
             )
         ).validated()
     }
@@ -355,8 +388,28 @@ public struct UserDefaultsSessionSettingsStore {
             forKey: SessionSettingsKey.showsSessionHUD
         )
         defaults.set(
+            configuration.showsAutomaticStartHUD,
+            forKey: SessionSettingsKey.showsAutomaticStartHUD
+        )
+        defaults.set(
             configuration.endRemindersEnabled,
             forKey: SessionSettingsKey.endRemindersEnabled
+        )
+        defaults.set(
+            configuration.soundMode.rawValue,
+            forKey: SessionSettingsKey.soundMode
+        )
+        defaults.set(
+            configuration.soundVolume,
+            forKey: SessionSettingsKey.soundVolume
+        )
+        defaults.set(
+            configuration.showsRecentOutcomeMarker,
+            forKey: SessionSettingsKey.showsRecentOutcomeMarker
+        )
+        defaults.set(
+            configuration.showsFinalWarning,
+            forKey: SessionSettingsKey.showsFinalWarning
         )
     }
 
@@ -380,5 +433,15 @@ public struct UserDefaultsSessionSettingsStore {
             return defaultValue
         }
         return defaults.bool(forKey: key)
+    }
+
+    private func storedSoundMode(
+        forKey key: String,
+        default defaultValue: SessionSoundMode
+    ) -> SessionSoundMode {
+        guard let rawValue = defaults.string(forKey: key) else {
+            return defaultValue
+        }
+        return SessionSoundMode(rawValue: rawValue) ?? defaultValue
     }
 }

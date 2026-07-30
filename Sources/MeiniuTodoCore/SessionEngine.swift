@@ -13,6 +13,12 @@ public enum SessionOutcome: String, Codable, Equatable, Sendable {
     case cancelled
 }
 
+public enum SessionSoundMode: String, CaseIterable, Codable, Equatable, Sendable {
+    case off
+    case systemDefault
+    case meiniuSignature
+}
+
 public struct SessionConfiguration: Equatable, Sendable {
     public var duration: TimeInterval
     public var awayGracePeriod: TimeInterval
@@ -20,7 +26,12 @@ public struct SessionConfiguration: Equatable, Sendable {
     public var autoStartEnabled: Bool
     public var showsRemainingTime: Bool
     public var showsSessionHUD: Bool
+    public var showsAutomaticStartHUD: Bool
     public var endRemindersEnabled: Bool
+    public var soundMode: SessionSoundMode
+    public var soundVolume: Double
+    public var showsRecentOutcomeMarker: Bool
+    public var showsFinalWarning: Bool
 
     public init(
         duration: TimeInterval = 40 * 60,
@@ -29,7 +40,12 @@ public struct SessionConfiguration: Equatable, Sendable {
         autoStartEnabled: Bool = true,
         showsRemainingTime: Bool = true,
         showsSessionHUD: Bool = true,
-        endRemindersEnabled: Bool = false
+        showsAutomaticStartHUD: Bool = false,
+        endRemindersEnabled: Bool = false,
+        soundMode: SessionSoundMode = .systemDefault,
+        soundVolume: Double = 0.55,
+        showsRecentOutcomeMarker: Bool = true,
+        showsFinalWarning: Bool = true
     ) {
         self.duration = duration
         self.awayGracePeriod = awayGracePeriod
@@ -37,7 +53,12 @@ public struct SessionConfiguration: Equatable, Sendable {
         self.autoStartEnabled = autoStartEnabled
         self.showsRemainingTime = showsRemainingTime
         self.showsSessionHUD = showsSessionHUD
+        self.showsAutomaticStartHUD = showsAutomaticStartHUD
         self.endRemindersEnabled = endRemindersEnabled
+        self.soundMode = soundMode
+        self.soundVolume = soundVolume
+        self.showsRecentOutcomeMarker = showsRecentOutcomeMarker
+        self.showsFinalWarning = showsFinalWarning
     }
 
     public static let `default` = Self()
@@ -121,17 +142,20 @@ public struct SessionUpdate: Equatable, Sendable {
     public let remaining: TimeInterval?
     public let outcome: SessionOutcome?
     public let event: SessionEvent?
+    public let startMode: SessionStartMode?
 
     public init(
         state: SessionState,
         remaining: TimeInterval?,
         outcome: SessionOutcome?,
-        event: SessionEvent? = nil
+        event: SessionEvent? = nil,
+        startMode: SessionStartMode? = nil
     ) {
         self.state = state
         self.remaining = remaining
         self.outcome = outcome
         self.event = event
+        self.startMode = startMode
     }
 
     public func with(
@@ -141,7 +165,8 @@ public struct SessionUpdate: Equatable, Sendable {
             state: state,
             remaining: remaining,
             outcome: outcome,
-            event: event
+            event: event,
+            startMode: startMode
         )
     }
 }
@@ -414,7 +439,7 @@ public struct SessionEngine: Sendable {
         activeSessionStartMode = mode
         activeSessionDuration = configuration.duration
         state = .running
-        return update(at: now)
+        return update(at: now, startMode: mode)
     }
 
     private mutating func beginAwayGrace(
@@ -524,7 +549,8 @@ public struct SessionEngine: Sendable {
     private func update(
         at now: Date,
         outcome: SessionOutcome? = nil,
-        event: SessionEvent? = nil
+        event: SessionEvent? = nil,
+        startMode: SessionStartMode? = nil
     ) -> SessionUpdate {
         let remaining: TimeInterval?
         if let deadline, state == .running || state == .awayGrace {
@@ -537,7 +563,8 @@ public struct SessionEngine: Sendable {
             state: state,
             remaining: remaining,
             outcome: outcome,
-            event: event
+            event: event,
+            startMode: startMode
         )
     }
 }

@@ -13,24 +13,32 @@ final class SessionModel: ObservableObject {
     @Published private(set) var lastOutcome: SessionOutcome?
     @Published private(set) var configuration: SessionConfiguration
     @Published private(set) var reminderStatus: ReminderStatus?
+    @Published private(set) var recentOutcome: RecentSessionOutcome?
 
     private var runtime: SessionRuntime
     private let settingsStore: UserDefaultsSessionSettingsStore
+    private let recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore
     private let reminderCoordinator: SessionReminderCoordinator
+    private let signatureSoundPlayer = MeiniuSignatureSoundPlayer()
     private var timer: Timer?
+    private var lastActivityIsActive = false
+    private var deliveredFeedbackEventIDs: Set<UUID> = []
 
     init(
         settingsStore: UserDefaultsSessionSettingsStore = .init(),
         sessionStore: UserDefaultsSessionStore = .init(),
+        recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore = .init(),
         reminderCoordinator: SessionReminderCoordinator = .init(
             client: UserNotificationReminderClient()
         )
     ) {
         self.settingsStore = settingsStore
+        self.recentOutcomeStore = recentOutcomeStore
         self.reminderCoordinator = reminderCoordinator
         let configuration = settingsStore.load()
         self.configuration = configuration
         self.reminderStatus = nil
+        self.recentOutcome = recentOutcomeStore.load()
         settingsStore.save(configuration)
 
         let runtime = SessionRuntime(
@@ -50,20 +58,17 @@ final class SessionModel: ObservableObject {
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
 
-        if let event = update.event {
-            let remindersEnabled = configuration.endRemindersEnabled
-            Task {
-                await reminderCoordinator.handle(
-                    event: event,
-                    enabled: remindersEnabled
-                )
-            }
-        } else if let outcome = update.outcome {
+        if let event = runtime.update.event {
+            processFeedback(for: event)
+        }
+
+        if update.event == nil, let outcome = update.outcome {
             let remindersEnabled = configuration.endRemindersEnabled
             Task {
                 await reminderCoordinator.handle(
                     outcome: outcome,
-                    enabled: remindersEnabled
+                    enabled: remindersEnabled,
+                    soundEnabled: configuration.soundMode == .systemDefault
                 )
             }
         }
@@ -82,7 +87,17 @@ final class SessionModel: ObservableObject {
         update.state == .running || update.state == .awayGrace
     }
 
+    var isInFinalWarning: Bool {
+        guard configuration.showsFinalWarning,
+              isRunning,
+              let remaining = update.remaining else {
+            return false
+        }
+        return remaining > 0 && remaining <= 2 * 60
+    }
+
     func start() {
+        clearRecentOutcome()
         lastOutcome = nil
         apply(runtime.handle(.start(at: Date())))
     }
@@ -96,6 +111,22 @@ final class SessionModel: ObservableObject {
     }
 
     func receive(_ observation: ActivityObservation) {
+        let awaySignal: Bool
+        if let signal = observation.systemSignal {
+            awaySignal = signal == .systemWillSleep
+                || signal == .screensDidSleep
+                || signal == .sessionDidResignActive
+        } else {
+            awaySignal = false
+        }
+
+        if recentOutcome?.outcome == .completed,
+           lastActivityIsActive,
+           (!observation.isActive || awaySignal) {
+            clearRecentOutcome()
+        }
+        lastActivityIsActive = observation.isActive
+
         if let signal = observation.systemSignal {
             switch signal {
             case .systemWillSleep,
@@ -129,6 +160,9 @@ final class SessionModel: ObservableObject {
 
         self.configuration = newConfiguration
         settingsStore.save(newConfiguration)
+        if !newConfiguration.showsRecentOutcomeMarker {
+            clearRecentOutcome()
+        }
         apply(
             runtime.handle(
                 .settingsChanged(configuration: newConfiguration, at: Date())
@@ -154,6 +188,25 @@ final class SessionModel: ObservableObject {
         }
     }
 
+    func clearAwayMarkerOnMenuOpen() {
+        guard recentOutcome?.outcome == .away else { return }
+        clearRecentOutcome()
+    }
+
+    func previewSound() {
+        guard configuration.soundMode == .meiniuSignature else { return }
+        signatureSoundPlayer.play(
+            for: .strongest,
+            volume: configuration.soundVolume
+        )
+    }
+
+    private func clearRecentOutcome() {
+        guard recentOutcome != nil else { return }
+        recentOutcome = nil
+        recentOutcomeStore.clear()
+    }
+
     private func refresh() {
         apply(runtime.handle(.advance(to: Date())))
     }
@@ -165,22 +218,52 @@ final class SessionModel: ObservableObject {
         }
         if let event = update.event {
             lastOutcome = event.outcome
-            let remindersEnabled = configuration.endRemindersEnabled
-            Task {
-                await reminderCoordinator.handle(
-                    event: event,
-                    enabled: remindersEnabled
-                )
-            }
+            processFeedback(for: event)
         } else if let outcome = update.outcome {
             lastOutcome = outcome
             let remindersEnabled = configuration.endRemindersEnabled
             Task {
                 await reminderCoordinator.handle(
                     outcome: outcome,
-                    enabled: remindersEnabled
+                    enabled: remindersEnabled,
+                    soundEnabled: configuration.soundMode == .systemDefault
                 )
             }
+        }
+    }
+
+    private func recordRecentOutcome(for event: SessionEvent) {
+        let recent = RecentSessionOutcome(event: event)
+        recentOutcome = recent
+        recentOutcomeStore.save(recent)
+    }
+
+    private func processFeedback(for event: SessionEvent) {
+        guard deliveredFeedbackEventIDs.insert(event.id).inserted else {
+            return
+        }
+
+        let feedback = SessionFeedbackPolicy.decision(
+            for: event,
+            configuration: configuration
+        )
+        if feedback.marker != nil {
+            recordRecentOutcome(for: event)
+        } else {
+            clearRecentOutcome()
+        }
+        if feedback.playsSignatureSound {
+            signatureSoundPlayer.play(
+                for: feedback.intensity,
+                volume: configuration.soundVolume
+            )
+        }
+        Task {
+            await reminderCoordinator.handle(
+                event: event,
+                enabled: feedback.reminder != nil,
+                soundEnabled: feedback.sound == .default
+            )
         }
     }
 

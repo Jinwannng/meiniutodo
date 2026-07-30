@@ -126,7 +126,10 @@ final class SessionHUDCoordinatorTests: XCTestCase {
     func testAutomaticStartProducesTheSameStartedPresentation() {
         let now = Date(timeIntervalSince1970: 6_000)
         var engine = SessionEngine(
-            configuration: SessionConfiguration(activationWindow: 10)
+            configuration: SessionConfiguration(
+                activationWindow: 10,
+                showsAutomaticStartHUD: true
+            )
         )
         var initialEngine = engine
         var coordinator = SessionHUDCoordinator(
@@ -140,7 +143,8 @@ final class SessionHUDCoordinatorTests: XCTestCase {
             coordinator.observe(
                 qualifying,
                 enabled: true,
-                at: now
+                at: now,
+                configuration: engine.configuration
             )
         )
 
@@ -151,7 +155,8 @@ final class SessionHUDCoordinatorTests: XCTestCase {
             coordinator.observe(
                 running,
                 enabled: true,
-                at: now.addingTimeInterval(10)
+                at: now.addingTimeInterval(10),
+                configuration: engine.configuration
             )?.kind,
             .started
         )

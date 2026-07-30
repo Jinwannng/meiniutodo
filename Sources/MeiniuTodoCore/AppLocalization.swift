@@ -57,6 +57,15 @@ public enum AppTextKey: Sendable {
     case autoStart
     case showRemainingTime
     case showSessionHUD
+    case showAutomaticStartHUD
+    case recentOutcomeMarker
+    case finalWarning
+    case soundMode
+    case soundOff
+    case soundSystemDefault
+    case soundMeiniuSignature
+    case soundVolume
+    case previewSound
     case enableEndReminders
     case reminderHelp
     case language
@@ -148,10 +157,45 @@ public struct AppLocalization: Equatable, Sendable {
         remaining
     }
 
+    public func recentOutcome(
+        _ stateTitle: String,
+        outcome: SessionOutcome
+    ) -> String {
+        switch (language, outcome) {
+        case (.english, .completed):
+            return "\(stateTitle) · Last completed"
+        case (.english, .away):
+            return "\(stateTitle) · Last ended away"
+        case (.english, .cancelled):
+            return stateTitle
+        case (.simplifiedChinese, .completed):
+            return "\(stateTitle) · 上次已完成"
+        case (.simplifiedChinese, .away):
+            return "\(stateTitle) · 上次因离开结束"
+        case (.simplifiedChinese, .cancelled):
+            return stateTitle
+        }
+    }
+
+    public func soundMode(_ mode: SessionSoundMode) -> String {
+        switch (language, mode) {
+        case (.english, .off): return self[.soundOff]
+        case (.english, .systemDefault): return self[.soundSystemDefault]
+        case (.english, .meiniuSignature): return self[.soundMeiniuSignature]
+        case (.simplifiedChinese, .off): return self[.soundOff]
+        case (.simplifiedChinese, .systemDefault): return self[.soundSystemDefault]
+        case (.simplifiedChinese, .meiniuSignature):
+            return self[.soundMeiniuSignature]
+        }
+    }
+
     public func sessionHUD(
         _ kind: SessionHUDKind,
-        actualDuration: TimeInterval? = nil
+        actualDuration: TimeInterval? = nil,
+        continuity: SessionContinuity? = nil,
+        copySeed: UUID? = nil
     ) -> LocalizedSessionHUD {
+        let alternateCopy = copySeed.map(Self.usesAlternateCopy) ?? false
         switch (language, kind) {
         case (.english, .started):
             return LocalizedSessionHUD(
@@ -168,7 +212,8 @@ public struct AppLocalization: Equatable, Sendable {
                 title: "Session Completed",
                 detail: englishEndDetail(
                     actualDuration,
-                    fallback: "This Session has ended."
+                    fallback: "This Session has ended.",
+                    alternate: alternateCopy
                 )
             )
         case (.english, .away):
@@ -176,7 +221,8 @@ public struct AppLocalization: Equatable, Sendable {
                 title: "Session Ended While Away",
                 detail: englishEndDetail(
                     actualDuration,
-                    fallback: "This Session ended while you were away."
+                    fallback: "This Session ended while you were away.",
+                    alternate: alternateCopy
                 )
             )
         case (.simplifiedChinese, .started):
@@ -194,7 +240,8 @@ public struct AppLocalization: Equatable, Sendable {
                 title: "本次专注已完成",
                 detail: chineseEndDetail(
                     actualDuration,
-                    fallback: "本次专注已经结束。"
+                    fallback: "本次专注已经结束。",
+                    alternate: alternateCopy
                 )
             )
         case (.simplifiedChinese, .away):
@@ -202,7 +249,8 @@ public struct AppLocalization: Equatable, Sendable {
                 title: "本次专注因离开结束",
                 detail: chineseEndDetail(
                     actualDuration,
-                    fallback: "本次专注因离开结束。"
+                    fallback: "本次专注因离开结束。",
+                    alternate: alternateCopy
                 )
             )
         }
@@ -358,6 +406,15 @@ public struct AppLocalization: Equatable, Sendable {
         case .autoStart: return "Start Sessions automatically"
         case .showRemainingTime: return "Show remaining time in menu bar"
         case .showSessionHUD: return "Show Session HUD"
+        case .showAutomaticStartHUD: return "Show automatic start HUD"
+        case .recentOutcomeMarker: return "Show recent outcome marker"
+        case .finalWarning: return "Tint the final two minutes"
+        case .soundMode: return "End sound"
+        case .soundOff: return "Off"
+        case .soundSystemDefault: return "System default"
+        case .soundMeiniuSignature: return "Meiniu signature"
+        case .soundVolume: return "Sound volume"
+        case .previewSound: return "Preview"
         case .enableEndReminders: return "Enable end reminders"
         case .reminderHelp:
             return "Notification permission is requested only after reminders are enabled."
@@ -402,6 +459,15 @@ public struct AppLocalization: Equatable, Sendable {
         case .autoStart: return "自动开始专注"
         case .showRemainingTime: return "在菜单栏显示剩余时间"
         case .showSessionHUD: return "显示专注 HUD"
+        case .showAutomaticStartHUD: return "显示自动开始 HUD"
+        case .recentOutcomeMarker: return "显示最近结果标记"
+        case .finalWarning: return "最后两分钟使用提示色"
+        case .soundMode: return "结束声音"
+        case .soundOff: return "关闭"
+        case .soundSystemDefault: return "系统默认"
+        case .soundMeiniuSignature: return "Meiniu 声音"
+        case .soundVolume: return "声音音量"
+        case .previewSound: return "试听"
         case .enableEndReminders: return "启用结束提醒"
         case .reminderHelp: return "仅在启用提醒后请求系统通知权限。"
         case .language: return "语言"
@@ -436,18 +502,31 @@ public struct AppLocalization: Equatable, Sendable {
 
     private func englishEndDetail(
         _ actualDuration: TimeInterval?,
-        fallback: String
+        fallback: String,
+        alternate: Bool = false
     ) -> String {
         guard let actualDuration else { return fallback }
+        if alternate {
+            return "Session duration: \(englishDurationPhrase(actualDuration))."
+        }
         return "This Session lasted \(englishDurationPhrase(actualDuration))."
     }
 
     private func chineseEndDetail(
         _ actualDuration: TimeInterval?,
-        fallback: String
+        fallback: String,
+        alternate: Bool = false
     ) -> String {
         guard let actualDuration else { return fallback }
+        if alternate {
+            return "本次专注持续 \(chineseDurationPhrase(actualDuration))。"
+        }
         return "本次专注共 \(chineseDurationPhrase(actualDuration))。"
+    }
+
+    private static func usesAlternateCopy(_ id: UUID) -> Bool {
+        guard let firstByte = id.uuidString.utf8.first else { return false }
+        return firstByte % 2 == 1
     }
 
     private func englishReminderBody(
