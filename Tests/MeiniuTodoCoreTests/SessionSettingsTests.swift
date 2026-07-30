@@ -18,6 +18,8 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertTrue(configuration.showsRecentOutcomeMarker)
         XCTAssertTrue(configuration.showsFinalWarning)
         XCTAssertFalse(configuration.passiveMediaAssistanceEnabled)
+        XCTAssertEqual(configuration.hudPosition, .bottom)
+        XCTAssertEqual(configuration.hudDuration, .standard)
     }
 
     func testSettingsStoreUsesDefaultsAndPersistsChanges() {
@@ -45,7 +47,9 @@ final class SessionSettingsTests: XCTestCase {
             soundVolume: 0.8,
             showsRecentOutcomeMarker: false,
             showsFinalWarning: false,
-            passiveMediaAssistanceEnabled: true
+            passiveMediaAssistanceEnabled: true,
+            hudPosition: .top,
+            hudDuration: .long
         )
         store.save(changed)
 

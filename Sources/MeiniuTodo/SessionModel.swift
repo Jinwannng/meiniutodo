@@ -17,11 +17,13 @@ final class SessionModel: ObservableObject {
     @Published private(set) var passiveEngagementIsSupportingSession = false
     @Published private(set) var activityStreak: ActivityStreakSnapshot?
     @Published private(set) var returnReceiptPresentation: AwayReturnReceipt?
+    @Published private(set) var dailySummary: DailySessionSummary
 
     private var runtime: SessionRuntime
     private let settingsStore: UserDefaultsSessionSettingsStore
     private let recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore
     private let returnReceiptStore: UserDefaultsAwayReturnReceiptStore
+    private let dailySummaryStore: UserDefaultsDailySessionSummaryStore
     private let reminderCoordinator: SessionReminderCoordinator
     private let passiveEngagementSource: any PassiveEngagementEvidenceSource
     private let signatureSoundPlayer = MeiniuSignatureSoundPlayer()
@@ -40,6 +42,7 @@ final class SessionModel: ObservableObject {
         sessionStore: UserDefaultsSessionStore = .init(),
         recentOutcomeStore: UserDefaultsRecentSessionOutcomeStore = .init(),
         returnReceiptStore: UserDefaultsAwayReturnReceiptStore = .init(),
+        dailySummaryStore: UserDefaultsDailySessionSummaryStore = .init(),
         passiveEngagementSource: any PassiveEngagementEvidenceSource =
             IOPMPassiveEngagementEvidenceSource(),
         reminderCoordinator: SessionReminderCoordinator = .init(
@@ -49,6 +52,7 @@ final class SessionModel: ObservableObject {
         self.settingsStore = settingsStore
         self.recentOutcomeStore = recentOutcomeStore
         self.returnReceiptStore = returnReceiptStore
+        self.dailySummaryStore = dailySummaryStore
         self.passiveEngagementSource = passiveEngagementSource
         self.reminderCoordinator = reminderCoordinator
         let configuration = settingsStore.load()
@@ -56,6 +60,7 @@ final class SessionModel: ObservableObject {
         self.reminderStatus = nil
         self.recentOutcome = recentOutcomeStore.load()
         self.pendingReturnReceipt = returnReceiptStore.load()
+        self.dailySummary = dailySummaryStore.load()
         settingsStore.save(configuration)
 
         let runtime = SessionRuntime(
@@ -126,6 +131,23 @@ final class SessionModel: ObservableObject {
 
     func extend(by interval: TimeInterval) {
         apply(runtime.handle(.extend(by: interval, at: Date())))
+    }
+
+    @discardableResult
+    func handle(_ command: ExternalSessionCommand) -> Bool {
+        switch command {
+        case .start:
+            if !isRunning { start() }
+        case .stop:
+            if isRunning { stop() }
+        case .toggle:
+            isRunning ? stop() : start()
+        case .extend(let minutes):
+            if isRunning { extend(by: TimeInterval(minutes * 60)) }
+        case .show:
+            return true
+        }
+        return false
     }
 
     func prepareForExplicitQuit() {
@@ -255,6 +277,12 @@ final class SessionModel: ObservableObject {
     }
 
     private func refresh() {
+        var currentSummary = dailySummary
+        currentSummary.roll(to: Date())
+        if currentSummary != dailySummary {
+            dailySummary = currentSummary
+            dailySummaryStore.save(currentSummary)
+        }
         apply(runtime.handle(.advance(to: Date())))
     }
 
@@ -291,6 +319,10 @@ final class SessionModel: ObservableObject {
     private func processFeedback(for event: SessionEvent) {
         guard deliveredFeedbackEventIDs.insert(event.id).inserted else {
             return
+        }
+
+        if dailySummary.record(event, now: Date()) {
+            dailySummaryStore.save(dailySummary)
         }
 
         let feedback = SessionFeedbackPolicy.decision(

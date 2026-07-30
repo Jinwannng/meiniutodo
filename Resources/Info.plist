@@ -16,6 +16,17 @@
 	<string>MeiniuTodo</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.meiniutodo.commands</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>meiniutodo</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>0.2</string>
 	<key>CFBundleVersion</key>

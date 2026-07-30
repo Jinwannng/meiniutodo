@@ -294,6 +294,27 @@ final class SessionHUDCoordinatorTests: XCTestCase {
         )
     }
 
+    func testConfiguredHUDDurationControlsDismissal() {
+        let now = Date(timeIntervalSince1970: 9_200)
+        var configuration = SessionConfiguration.default
+        configuration.hudDuration = .long
+        var coordinator = SessionHUDCoordinator(
+            initialUpdate: update(state: .waiting)
+        )
+
+        let presentation = coordinator.observe(
+            update(state: .running),
+            enabled: true,
+            at: now,
+            configuration: configuration
+        )
+
+        XCTAssertEqual(
+            presentation?.dismissAt,
+            now.addingTimeInterval(SessionHUDDuration.long.seconds)
+        )
+    }
+
     private func update(
         state: SessionState,
         remaining: TimeInterval? = nil,

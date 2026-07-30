@@ -11,27 +11,35 @@ public enum SessionHUDKind: Equatable, Sendable {
 public enum SessionHUDPlacement {
     public static let physicalBottomInset: CGFloat = 96
     public static let visibleFrameBottomInset: CGFloat = 24
+    public static let visibleFrameTopInset: CGFloat = 24
 
     public static func frame(
         for size: CGSize,
         screenFrame: CGRect,
-        visibleFrame: CGRect
+        visibleFrame: CGRect,
+        position: SessionHUDPosition = .bottom
     ) -> CGRect {
-        let requestedY = max(
-            screenFrame.minY + physicalBottomInset,
-            visibleFrame.minY + visibleFrameBottomInset
-        )
-        let maximumY = screenFrame.maxY - size.height
         let originY: CGFloat
-
-        if requestedY <= maximumY {
-            originY = requestedY
-        } else {
-            // The normal lower anchor is impossible on an unusually small
-            // display. Keep the complete HUD on the physical screen instead.
-            originY = max(
-                screenFrame.minY,
-                min(requestedY, maximumY)
+        switch position {
+        case .bottom:
+            let requestedY = max(
+                screenFrame.minY + physicalBottomInset,
+                visibleFrame.minY + visibleFrameBottomInset
+            )
+            originY = clampedOriginY(
+                requestedY,
+                size: size,
+                screenFrame: screenFrame
+            )
+        case .top:
+            let requestedY = min(
+                screenFrame.maxY - size.height,
+                visibleFrame.maxY - visibleFrameTopInset - size.height
+            )
+            originY = clampedOriginY(
+                requestedY,
+                size: size,
+                screenFrame: screenFrame
             )
         }
 
@@ -41,6 +49,15 @@ public enum SessionHUDPlacement {
             width: size.width,
             height: size.height
         )
+    }
+
+    private static func clampedOriginY(
+        _ requestedY: CGFloat,
+        size: CGSize,
+        screenFrame: CGRect
+    ) -> CGFloat {
+        let maximumY = max(screenFrame.minY, screenFrame.maxY - size.height)
+        return min(max(requestedY, screenFrame.minY), maximumY)
     }
 }
 
@@ -72,7 +89,7 @@ public struct SessionHUDPresentation: Equatable, Sendable {
 public struct SessionHUDCoordinator: Sendable {
     public private(set) var presentation: SessionHUDPresentation?
 
-    private let duration: TimeInterval
+    private var duration: TimeInterval
     private var previousUpdate: SessionUpdate
     private var nextSequence: UInt
     private var consumedEventIDs: Set<UUID>
@@ -95,6 +112,7 @@ public struct SessionHUDCoordinator: Sendable {
         at now: Date,
         configuration: SessionConfiguration = .default
     ) -> SessionHUDPresentation? {
+        duration = configuration.hudDuration.seconds
         defer { previousUpdate = update }
 
         let eventWasNew: Bool
@@ -150,9 +168,11 @@ public struct SessionHUDCoordinator: Sendable {
     public mutating func presentReturnReceipt(
         _ receipt: AwayReturnReceipt,
         enabled: Bool,
-        at now: Date
+        at now: Date,
+        configuration: SessionConfiguration = .default
     ) -> SessionHUDPresentation? {
         guard enabled else { return nil }
+        duration = configuration.hudDuration.seconds
         presentation = SessionHUDPresentation(
             sequence: nextSequence,
             kind: .returnedAfterAway,

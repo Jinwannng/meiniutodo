@@ -302,6 +302,8 @@ public enum SessionSettingsKey {
     public static let showsFinalWarning = "meiniuTodo.feedback.showsFinalWarning"
     public static let passiveMediaAssistanceEnabled =
         "meiniuTodo.experimental.passiveMediaAssistanceEnabled"
+    public static let hudPosition = "meiniuTodo.feedback.hudPosition"
+    public static let hudDuration = "meiniuTodo.feedback.hudDuration"
 }
 
 public struct UserDefaultsSessionSettingsStore {
@@ -366,6 +368,14 @@ public struct UserDefaultsSessionSettingsStore {
             passiveMediaAssistanceEnabled: storedBool(
                 forKey: SessionSettingsKey.passiveMediaAssistanceEnabled,
                 default: defaultsConfiguration.passiveMediaAssistanceEnabled
+            ),
+            hudPosition: storedHUDPosition(
+                forKey: SessionSettingsKey.hudPosition,
+                default: defaultsConfiguration.hudPosition
+            ),
+            hudDuration: storedHUDDuration(
+                forKey: SessionSettingsKey.hudDuration,
+                default: defaultsConfiguration.hudDuration
             )
         ).validated()
     }
@@ -421,6 +431,14 @@ public struct UserDefaultsSessionSettingsStore {
             configuration.passiveMediaAssistanceEnabled,
             forKey: SessionSettingsKey.passiveMediaAssistanceEnabled
         )
+        defaults.set(
+            configuration.hudPosition.rawValue,
+            forKey: SessionSettingsKey.hudPosition
+        )
+        defaults.set(
+            configuration.hudDuration.rawValue,
+            forKey: SessionSettingsKey.hudDuration
+        )
     }
 
     private func storedTimeInterval(
@@ -433,6 +451,24 @@ public struct UserDefaultsSessionSettingsStore {
 
         let interval = value.doubleValue
         return interval.isFinite ? interval : defaultValue
+    }
+
+    private func storedHUDPosition(
+        forKey key: String,
+        default defaultValue: SessionHUDPosition
+    ) -> SessionHUDPosition {
+        defaults.string(forKey: key)
+            .flatMap(SessionHUDPosition.init(rawValue:))
+            ?? defaultValue
+    }
+
+    private func storedHUDDuration(
+        forKey key: String,
+        default defaultValue: SessionHUDDuration
+    ) -> SessionHUDDuration {
+        defaults.string(forKey: key)
+            .flatMap(SessionHUDDuration.init(rawValue:))
+            ?? defaultValue
     }
 
     private func storedBool(

@@ -238,7 +238,8 @@ final class SessionHUDController {
         guard let presentation = coordinator.presentReturnReceipt(
             receipt,
             enabled: sessionModel.configuration.showsSessionHUD,
-            at: Date()
+            at: Date(),
+            configuration: sessionModel.configuration
         ) else {
             return
         }
@@ -307,7 +308,8 @@ final class SessionHUDController {
         let finalFrame = SessionHUDPlacement.frame(
             for: Self.hudSize,
             screenFrame: screen.frame,
-            visibleFrame: screen.visibleFrame
+            visibleFrame: screen.visibleFrame,
+            position: sessionModel.configuration.hudPosition
         )
         let reduceMotion =
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion

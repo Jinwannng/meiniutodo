@@ -19,6 +19,25 @@ public enum SessionSoundMode: String, CaseIterable, Codable, Equatable, Sendable
     case meiniuSignature
 }
 
+public enum SessionHUDPosition: String, CaseIterable, Codable, Equatable, Sendable {
+    case bottom
+    case top
+}
+
+public enum SessionHUDDuration: String, CaseIterable, Codable, Equatable, Sendable {
+    case short
+    case standard
+    case long
+
+    public var seconds: TimeInterval {
+        switch self {
+        case .short: return 1.2
+        case .standard: return 1.8
+        case .long: return 3
+        }
+    }
+}
+
 public struct SessionConfiguration: Equatable, Sendable {
     public var duration: TimeInterval
     public var awayGracePeriod: TimeInterval
@@ -33,6 +52,8 @@ public struct SessionConfiguration: Equatable, Sendable {
     public var showsRecentOutcomeMarker: Bool
     public var showsFinalWarning: Bool
     public var passiveMediaAssistanceEnabled: Bool
+    public var hudPosition: SessionHUDPosition
+    public var hudDuration: SessionHUDDuration
 
     public init(
         duration: TimeInterval = 40 * 60,
@@ -47,7 +68,9 @@ public struct SessionConfiguration: Equatable, Sendable {
         soundVolume: Double = 0.55,
         showsRecentOutcomeMarker: Bool = true,
         showsFinalWarning: Bool = true,
-        passiveMediaAssistanceEnabled: Bool = false
+        passiveMediaAssistanceEnabled: Bool = false,
+        hudPosition: SessionHUDPosition = .bottom,
+        hudDuration: SessionHUDDuration = .standard
     ) {
         self.duration = duration
         self.awayGracePeriod = awayGracePeriod
@@ -62,6 +85,8 @@ public struct SessionConfiguration: Equatable, Sendable {
         self.showsRecentOutcomeMarker = showsRecentOutcomeMarker
         self.showsFinalWarning = showsFinalWarning
         self.passiveMediaAssistanceEnabled = passiveMediaAssistanceEnabled
+        self.hudPosition = hudPosition
+        self.hudDuration = hudDuration
     }
 
     public static let `default` = Self()

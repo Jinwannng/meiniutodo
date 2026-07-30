@@ -78,4 +78,34 @@ final class SessionInsightsTests: XCTestCase {
             )
         )
     }
+
+    func testDailySummaryAggregatesEventsAndResetsAtDayBoundary() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let firstDay = Date(timeIntervalSince1970: 100)
+        let secondDay = Date(timeIntervalSince1970: 24 * 60 * 60 + 100)
+        let event = SessionEvent(
+            id: UUID(),
+            outcome: .completed,
+            startedAt: firstDay.addingTimeInterval(-60),
+            endedAt: firstDay,
+            actualDuration: 60,
+            startMode: .manual,
+            continuity: .uninterrupted
+        )
+        var summary = DailySessionSummary(
+            dayIdentifier: DailySessionSummary.dayIdentifier(
+                for: firstDay,
+                calendar: calendar
+            )
+        )
+
+        XCTAssertTrue(summary.record(event, now: firstDay, calendar: calendar))
+        XCTAssertEqual(summary.completedCount, 1)
+        XCTAssertEqual(summary.completedDuration, 60)
+
+        summary.roll(to: secondDay, calendar: calendar)
+        XCTAssertEqual(summary.completedCount, 0)
+        XCTAssertEqual(summary.awayCount, 0)
+    }
 }

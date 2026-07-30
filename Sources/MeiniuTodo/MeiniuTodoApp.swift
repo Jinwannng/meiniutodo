@@ -136,9 +136,23 @@ private struct LiquidPrimaryButtonStyle: ButtonStyle {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var prepareForExplicitQuit: (() -> Void)?
+    var handleExternalCommand: ((ExternalSessionCommand) -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
+        NSAppleEventManager.shared().setEventHandler(
+            self,
+            andSelector: #selector(handleGetURLEvent(_:withReplyEvent:)),
+            forEventClass: AEEventClass(kInternetEventClass),
+            andEventID: AEEventID(kAEGetURL)
+        )
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        NSAppleEventManager.shared().removeEventHandler(
+            forEventClass: AEEventClass(kInternetEventClass),
+            andEventID: AEEventID(kAEGetURL)
+        )
     }
 
     func applicationShouldTerminate(
@@ -146,6 +160,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ) -> NSApplication.TerminateReply {
         prepareForExplicitQuit?()
         return .terminateNow
+    }
+
+    @objc
+    private func handleGetURLEvent(
+        _ event: NSAppleEventDescriptor,
+        withReplyEvent replyEvent: NSAppleEventDescriptor
+    ) {
+        guard let value = event.paramDescriptor(
+            forKeyword: AEKeyword(keyDirectObject)
+        )?.stringValue,
+        let url = URL(string: value),
+        let command = ExternalSessionCommand(url: url) else {
+            return
+        }
+        handleExternalCommand?(command)
     }
 }
 
@@ -163,19 +192,25 @@ struct MeiniuTodoApp: App {
         let activityModel = ActivityModel { observation in
             sessionModel.receive(observation)
         }
+        let statusItemController = StatusItemController(
+            sessionModel: sessionModel,
+            activityModel: activityModel,
+            languageModel: languageModel
+        )
 
         _sessionModel = StateObject(wrappedValue: sessionModel)
         _activityModel = StateObject(wrappedValue: activityModel)
         _languageModel = StateObject(wrappedValue: languageModel)
         _statusItemController = StateObject(
-            wrappedValue: StatusItemController(
-                sessionModel: sessionModel,
-                activityModel: activityModel,
-                languageModel: languageModel
-            )
+            wrappedValue: statusItemController
         )
         appDelegate.prepareForExplicitQuit = {
             sessionModel.prepareForExplicitQuit()
+        }
+        appDelegate.handleExternalCommand = { command in
+            if sessionModel.handle(command) {
+                statusItemController.showPopover()
+            }
         }
     }
 

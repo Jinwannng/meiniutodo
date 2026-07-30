@@ -54,10 +54,13 @@ public enum AppTextKey: Sendable {
     case awayGracePeriod
     case timingNote
     case timingHelp
+    case quickPresets
     case autoStart
     case showRemainingTime
     case showSessionHUD
     case showAutomaticStartHUD
+    case hudPosition
+    case hudDuration
     case recentOutcomeMarker
     case finalWarning
     case soundMode
@@ -197,6 +200,41 @@ public struct AppLocalization: Equatable, Sendable {
         switch language {
         case .english: return "+\(minutes) min"
         case .simplifiedChinese: return "延长 \(minutes) 分钟"
+        }
+    }
+
+    public func hudPosition(_ position: SessionHUDPosition) -> String {
+        switch (language, position) {
+        case (.english, .bottom): return "Bottom"
+        case (.english, .top): return "Top"
+        case (.simplifiedChinese, .bottom): return "底部"
+        case (.simplifiedChinese, .top): return "顶部"
+        }
+    }
+
+    public func hudDuration(_ duration: SessionHUDDuration) -> String {
+        switch (language, duration) {
+        case (.english, .short): return "Short"
+        case (.english, .standard): return "Standard"
+        case (.english, .long): return "Long"
+        case (.simplifiedChinese, .short): return "短"
+        case (.simplifiedChinese, .standard): return "标准"
+        case (.simplifiedChinese, .long): return "长"
+        }
+    }
+
+    public func dailySummary(_ summary: DailySessionSummary) -> String {
+        switch language {
+        case .english:
+            return "Today: \(summary.completedCount) completed "
+                + "(\(duration(summary.completedDuration))), "
+                + "\(summary.awayCount) away, "
+                + "\(summary.cancelledCount) cancelled"
+        case .simplifiedChinese:
+            return "今日：完成 \(summary.completedCount) 次"
+                + "（\(duration(summary.completedDuration))），"
+                + "离开 \(summary.awayCount) 次，"
+                + "取消 \(summary.cancelledCount) 次"
         }
     }
 
@@ -484,10 +522,13 @@ public struct AppLocalization: Equatable, Sendable {
             return "Activity for the Activation Window starts a Session. "
                 + "Return within Away Grace to keep it; otherwise it ends as Away."
         case .timingHelp: return "Timing information"
+        case .quickPresets: return "Quick presets"
         case .autoStart: return "Start Sessions automatically"
         case .showRemainingTime: return "Show remaining time in menu bar"
         case .showSessionHUD: return "Show Session HUD"
         case .showAutomaticStartHUD: return "Show automatic start HUD"
+        case .hudPosition: return "HUD position"
+        case .hudDuration: return "HUD duration"
         case .recentOutcomeMarker: return "Show recent outcome marker"
         case .finalWarning: return "Tint the final two minutes"
         case .soundMode: return "End sound"
@@ -544,10 +585,13 @@ public struct AppLocalization: Equatable, Sendable {
             return "持续活动达到启动确认时长后会开始专注。"
                 + "在离开宽限期内返回可继续本次专注，否则将因离开而结束。"
         case .timingHelp: return "计时说明"
+        case .quickPresets: return "快捷时长"
         case .autoStart: return "自动开始专注"
         case .showRemainingTime: return "在菜单栏显示剩余时间"
         case .showSessionHUD: return "显示专注 HUD"
         case .showAutomaticStartHUD: return "显示自动开始 HUD"
+        case .hudPosition: return "HUD 位置"
+        case .hudDuration: return "HUD 展示时长"
         case .recentOutcomeMarker: return "显示最近结果标记"
         case .finalWarning: return "最后两分钟使用提示色"
         case .soundMode: return "结束声音"

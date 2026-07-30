@@ -84,6 +84,28 @@ struct SessionSettingsTabsView: View {
                 updateConfiguration { $0.duration = value }
             }
 
+            HStack(spacing: 6) {
+                Text(languageModel.text[.quickPresets])
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                ForEach([20, 40, 60], id: \.self) { minutes in
+                    Button("\(minutes)m") {
+                        updateConfiguration {
+                            $0.duration = TimeInterval(minutes * 60)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityLabel(
+                        "\(languageModel.text[.sessionDuration]) "
+                            + languageModel.text.duration(
+                                TimeInterval(minutes * 60)
+                            )
+                    )
+                }
+            }
+
             durationRow(
                 title: languageModel.text[.activationWindow],
                 value: sessionModel.configuration.activationWindow,
@@ -124,6 +146,30 @@ struct SessionSettingsTabsView: View {
             Toggle(
                 languageModel.text[.showAutomaticStartHUD],
                 isOn: boolBinding(\.showsAutomaticStartHUD)
+            )
+
+            enumPicker(
+                title: languageModel.text[.hudPosition],
+                selection: Binding(
+                    get: { sessionModel.configuration.hudPosition },
+                    set: { position in
+                        updateConfiguration { $0.hudPosition = position }
+                    }
+                ),
+                values: SessionHUDPosition.allCases,
+                label: languageModel.text.hudPosition
+            )
+
+            enumPicker(
+                title: languageModel.text[.hudDuration],
+                selection: Binding(
+                    get: { sessionModel.configuration.hudDuration },
+                    set: { duration in
+                        updateConfiguration { $0.hudDuration = duration }
+                    }
+                ),
+                values: SessionHUDDuration.allCases,
+                label: languageModel.text.hudDuration
             )
 
             Toggle(
@@ -288,6 +334,11 @@ struct SessionSettingsTabsView: View {
                 .foregroundStyle(.secondary)
             }
 
+            Text(languageModel.text.dailySummary(sessionModel.dailySummary))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
             if let recentOutcome = sessionModel.recentOutcome {
                 Text(languageModel.text.recentOutcomeDetail(recentOutcome))
                     .font(.caption)
@@ -390,6 +441,27 @@ struct SessionSettingsTabsView: View {
                 updateConfiguration { $0[keyPath: keyPath] = value }
             }
         )
+    }
+
+    private func enumPicker<Value: Hashable>(
+        title: String,
+        selection: Binding<Value>,
+        values: [Value],
+        label: @escaping (Value) -> String
+    ) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Picker(title, selection: selection) {
+                ForEach(values, id: \.self) { value in
+                    Text(label(value)).tag(value)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(width: 120)
+        }
+        .accessibilityElement(children: .contain)
     }
 
     private func updateConfiguration(

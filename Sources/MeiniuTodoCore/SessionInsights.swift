@@ -112,3 +112,98 @@ public struct UserDefaultsAwayReturnReceiptStore {
         defaults.removeObject(forKey: AwayReturnReceiptStoreKey.pending)
     }
 }
+
+public struct DailySessionSummary: Codable, Equatable, Sendable {
+    public private(set) var dayIdentifier: String
+    public private(set) var completedCount: Int
+    public private(set) var completedDuration: TimeInterval
+    public private(set) var awayCount: Int
+    public private(set) var cancelledCount: Int
+
+    public init(dayIdentifier: String) {
+        self.dayIdentifier = dayIdentifier
+        self.completedCount = 0
+        self.completedDuration = 0
+        self.awayCount = 0
+        self.cancelledCount = 0
+    }
+
+    public static func dayIdentifier(
+        for date: Date,
+        calendar: Calendar = .current
+    ) -> String {
+        let components = calendar.dateComponents(
+            [.year, .month, .day],
+            from: date
+        )
+        return String(
+            format: "%04d-%02d-%02d",
+            components.year ?? 0,
+            components.month ?? 0,
+            components.day ?? 0
+        )
+    }
+
+    public mutating func roll(
+        to now: Date,
+        calendar: Calendar = .current
+    ) {
+        let current = Self.dayIdentifier(for: now, calendar: calendar)
+        if dayIdentifier != current {
+            self = Self(dayIdentifier: current)
+        }
+    }
+
+    @discardableResult
+    public mutating func record(
+        _ event: SessionEvent,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> Bool {
+        roll(to: now, calendar: calendar)
+        guard Self.dayIdentifier(for: event.endedAt, calendar: calendar)
+                == dayIdentifier else {
+            return false
+        }
+        switch event.outcome {
+        case .completed:
+            completedCount += 1
+            completedDuration += event.actualDuration
+        case .away:
+            awayCount += 1
+        case .cancelled:
+            cancelledCount += 1
+        }
+        return true
+    }
+}
+
+public enum DailySessionSummaryStoreKey {
+    public static let current = "meiniuTodo.insights.dailySummary"
+}
+
+public struct UserDefaultsDailySessionSummaryStore {
+    private let defaults: UserDefaults
+    private let encoder = JSONEncoder()
+    private let decoder = JSONDecoder()
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public func load(now: Date = Date()) -> DailySessionSummary {
+        if let data = defaults.data(forKey: DailySessionSummaryStoreKey.current),
+           var summary = try? decoder.decode(DailySessionSummary.self, from: data) {
+            summary.roll(to: now)
+            return summary
+        }
+        return DailySessionSummary(
+            dayIdentifier: DailySessionSummary.dayIdentifier(for: now)
+        )
+    }
+
+    public func save(_ summary: DailySessionSummary) {
+        guard let data = try? encoder.encode(summary) else { return }
+        defaults.set(data, forKey: DailySessionSummaryStoreKey.current)
+    }
+}

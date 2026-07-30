@@ -211,20 +211,28 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         }
     }
 
-    private func togglePopover() {
+    func showPopover() {
         guard let button = statusItem.button else { return }
 
+        guard !popover.isShown else {
+            popover.contentViewController?.view.window?.makeKey()
+            return
+        }
+        sessionModel.clearAwayMarkerOnMenuOpen()
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(
+            relativeTo: button.bounds,
+            of: button,
+            preferredEdge: .minY
+        )
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    private func togglePopover() {
         if popover.isShown {
             popover.performClose(nil)
         } else {
-            sessionModel.clearAwayMarkerOnMenuOpen()
-            NSApp.activate(ignoringOtherApps: true)
-            popover.show(
-                relativeTo: button.bounds,
-                of: button,
-                preferredEdge: .minY
-            )
-            popover.contentViewController?.view.window?.makeKey()
+            showPopover()
         }
     }
 

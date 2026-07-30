@@ -38,4 +38,24 @@ final class SessionHUDPlacementTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(hudFrame.minY, screenFrame.minY)
         XCTAssertLessThanOrEqual(hudFrame.maxY, screenFrame.maxY)
     }
+
+    func testTopPlacementUsesSelectedScreenVisibleFrame() {
+        let screenFrame = CGRect(x: 1440, y: -200, width: 1920, height: 1080)
+        let visibleFrame = CGRect(x: 1440, y: -200, width: 1920, height: 1055)
+
+        let hudFrame = SessionHUDPlacement.frame(
+            for: CGSize(width: 340, height: 126),
+            screenFrame: screenFrame,
+            visibleFrame: visibleFrame,
+            position: .top
+        )
+
+        XCTAssertEqual(hudFrame.midX, screenFrame.midX)
+        XCTAssertEqual(
+            hudFrame.maxY,
+            visibleFrame.maxY - SessionHUDPlacement.visibleFrameTopInset
+        )
+        XCTAssertGreaterThanOrEqual(hudFrame.minY, screenFrame.minY)
+        XCTAssertLessThanOrEqual(hudFrame.maxY, screenFrame.maxY)
+    }
 }
