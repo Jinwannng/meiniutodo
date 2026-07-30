@@ -5,16 +5,19 @@ This protocol verifies Issues 09 and 10 on a real Mac. Run the freshly built
 
 ## Passing appearance
 
-- Started HUD: a white containerless timer symbol on a fully green surface with
-  localized “Session Started” / “专注已开始” copy.
-- Completed HUD: a white checkmark on a fully blue surface with factual
-  localized “Session Completed” / “专注已完成” copy.
-- Away HUD: a white `figure.walk` symbol on a fully orange surface with
-  distinct localized “Session Ended While Away” / “本次专注因离开结束” copy.
+- Started HUD: a primary timer symbol on a restrained regular Glass surface
+  with a faint green tint and localized “Session Started” / “专注已开始” copy.
+- Completed HUD: a primary checkmark on a restrained regular Glass surface with
+  a faint blue tint and factual localized “Session Completed” / “专注已完成”
+  copy.
+- Away HUD: a primary `figure.walk` symbol on a restrained regular Glass
+  surface with a faint orange tint and distinct localized “Session Ended While
+  Away” / “本次专注因离开结束” copy.
 - Cancelled HUD: the same timer foundation as Started, with an overlaid xmark,
-  on a fully red surface with localized “Session Cancelled” / “专注已取消” copy.
-- The surface is compact, continuously rounded, and filled edge-to-edge with
-  the state color. Each HUD shows one centered title line with no detail note.
+  on a restrained regular Glass surface with a faint red tint and localized
+  “Session Cancelled” / “专注已取消” copy.
+- The surface is compact, continuously rounded, and translucent in normal
+  appearance. Each HUD shows one centered title line with no detail note.
 - The HUD is horizontally centered near the bottom of the active display,
   above the conventional bottom-Dock region.
 - The HUD never takes focus, blocks pointer input, or moves/closes an open menu
@@ -33,7 +36,7 @@ This protocol verifies Issues 09 and 10 on a real Mac. Run the freshly built
    app behind it. Confirm the HUD does not intercept input.
 6. Select Stop Session / 停止专注.
 7. Confirm exactly one visually distinct cancelled HUD replaces or follows the
-   started HUD, uses the timer-derived cancel symbol and red surface, and
+   started HUD, uses the timer-derived cancel symbol and faint red tint, and
    disappears automatically.
 8. Disable the HUD setting and repeat Start and Stop. Confirm neither action
    displays a HUD and Session behavior remains unchanged.
@@ -85,9 +88,12 @@ Repeat one Start and Stop under each configuration:
 Passing behavior:
 
 - Text and symbols remain readable and the HUD boundary remains visible.
-- Reduce Transparency uses an opaque state-colored surface.
+- Reduce Transparency uses a stable opaque system surface with a visible
+  boundary and readable primary foreground.
 - Reduce Motion uses fade-only presentation without scale or movement.
 - Started and cancelled remain distinguishable without relying on color alone.
+- No transition flashes an opaque full-state color before the Glass surface
+  appears.
 
 ## Dock and displays
 
@@ -122,3 +128,13 @@ Passing visual hierarchy:
   system Liquid Glass treatment on macOS 26 or later.
 - The segmented tabs remain neutral, with only the selected tab emphasized.
 - Tab content uses a low-contrast grouped boundary without a raised shadow.
+
+HUD visual QA matrix:
+
+- Inspect Started, Completed, Away-ended, and Cancelled against a mostly white
+  window, a near-black window, and a colorful wallpaper or image.
+- Compare all four states in Light, Dark, Reduce Transparency, Increase
+  Contrast, and Reduce Motion.
+- Confirm the HUD reads as a translucent system layer rather than a solid
+  green/blue/orange/red notification card. State hues should be visible but
+  comparable in visual weight.

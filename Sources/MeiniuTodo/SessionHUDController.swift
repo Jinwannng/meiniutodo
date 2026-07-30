@@ -22,42 +22,59 @@ private struct SessionHUDView: View {
     )
 
     var body: some View {
-        fullColorSurface
-            .overlay {
-                shape.strokeBorder(
-                    Color.white.opacity(reduceTransparency ? 0.34 : 0.24),
-                    lineWidth: 1
-                )
-            }
+        surface
             .shadow(
-                color: Color.black.opacity(0.22),
-                radius: 12,
+                color: Color.black.opacity(0.14),
+                radius: 9,
                 x: 0,
-                y: 6
+                y: 4
             )
             .padding(8)
             .frame(width: 280, height: 72)
             .accessibilityElement(children: .combine)
     }
 
-    private var fullColorSurface: some View {
-        ZStack {
-            shape.fill(tint)
+    private var chrome: some View {
+        content
+            .frame(width: 264, height: 56)
+    }
 
-            if !reduceTransparency {
-                shape.fill(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.10),
-                            Color.black.opacity(0.10),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+    @ViewBuilder
+    private var surface: some View {
+        if #available(macOS 26.0, *) {
+            chrome
+                .glassEffect(
+                    .regular.tint(semanticTint),
+                    in: shape
                 )
-            }
-
-            content
+        } else if reduceTransparency {
+            chrome
+                .background {
+                    ZStack {
+                        shape.fill(Color(nsColor: .windowBackgroundColor))
+                        shape.fill(semanticTint)
+                    }
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        Color.primary.opacity(0.14),
+                        lineWidth: 0.75
+                    )
+                }
+        } else {
+            chrome
+                .background {
+                    ZStack {
+                        shape.fill(.regularMaterial)
+                        shape.fill(semanticTint)
+                    }
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        Color.primary.opacity(0.10),
+                        lineWidth: 0.75
+                    )
+                }
         }
     }
 
@@ -67,7 +84,7 @@ private struct SessionHUDView: View {
 
             Text(localized.title)
                 .font(.system(size: 15.5, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -96,9 +113,12 @@ private struct SessionHUDView: View {
 
                 Image(systemName: "xmark")
                     .font(.system(size: 9, weight: .black))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .padding(2)
-                    .background(tint, in: RoundedRectangle(cornerRadius: 3))
+                    .background(
+                        Color.primary.opacity(0.14),
+                        in: RoundedRectangle(cornerRadius: 3)
+                    )
                     .offset(x: 2, y: 2)
             }
             .frame(width: 28, height: 28)
@@ -109,20 +129,20 @@ private struct SessionHUDView: View {
         Image(systemName: symbolName)
             .font(.system(size: 23, weight: .semibold))
             .symbolRenderingMode(.monochrome)
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .frame(width: 28, height: 28)
     }
 
-    private var tint: Color {
+    private var semanticTint: Color {
         switch presentation.kind {
         case .started:
-            return Color(nsColor: .systemGreen)
+            return Color(nsColor: .systemGreen).opacity(0.14)
         case .completed:
-            return Color(nsColor: .systemBlue)
+            return Color(nsColor: .systemBlue).opacity(0.13)
         case .away:
-            return Color(nsColor: .systemOrange)
+            return Color(nsColor: .systemOrange).opacity(0.15)
         case .cancelled:
-            return Color(nsColor: .systemRed)
+            return Color(nsColor: .systemRed).opacity(0.16)
         }
     }
 }
