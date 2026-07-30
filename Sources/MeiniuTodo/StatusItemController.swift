@@ -20,6 +20,8 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
             weight: .regular
         )
 
+    private static let menuBarIconResourceName = "MeiniuTodo-MenuBarIcon"
+
     private let sessionModel: SessionModel
     private let activityModel: ActivityModel
     private let languageModel: AppLanguageModel
@@ -121,11 +123,15 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
 
         let stateTitle = displayedStateTitle
         let finalWarning = sessionModel.isInFinalWarning
-        let image = NSImage(
-            systemSymbolName: displayedStateSymbol,
+        let image = menuBarIcon(
             accessibilityDescription: stateTitle
         )
+            ?? NSImage(
+                systemSymbolName: displayedStateSymbol,
+                accessibilityDescription: stateTitle
+            )
         image?.isTemplate = true
+        image?.size = NSSize(width: 18, height: 18)
         button.image = image
         let foregroundColor = finalWarning
             ? NSColor.systemOrange
@@ -248,10 +254,13 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
             action: nil,
             keyEquivalent: ""
         )
-        stateItem.image = NSImage(
-            systemSymbolName: displayedStateSymbol,
+        stateItem.image = menuBarIcon(
             accessibilityDescription: stateTitle
         )
+            ?? NSImage(
+                systemSymbolName: displayedStateSymbol,
+                accessibilityDescription: stateTitle
+            )
         menu.addItem(stateItem)
         menu.addItem(.separator())
 
@@ -314,6 +323,21 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         case .awayGrace:
             return "figure.walk.motion"
         }
+    }
+
+    private func menuBarIcon(
+        accessibilityDescription: String
+    ) -> NSImage? {
+        guard let url = Bundle.main.url(
+            forResource: Self.menuBarIconResourceName,
+            withExtension: "png"
+        ),
+        let image = NSImage(contentsOf: url) else {
+            return nil
+        }
+
+        image.accessibilityDescription = accessibilityDescription
+        return image
     }
 
     @objc

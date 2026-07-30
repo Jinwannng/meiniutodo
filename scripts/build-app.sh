@@ -11,6 +11,10 @@ app_path="${MEINIUTODO_APP_PATH:-$project_root/.build/MeiniuTodo.app}"
 mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources"
 cp "$binary_path" "$app_path/Contents/MacOS/MeiniuTodo"
 cp Resources/Info.plist "$app_path/Contents/Info.plist"
+cp Resources/Icons/MeiniuTodo-AppIcon-1024.png \
+    "$app_path/Contents/Resources/MeiniuTodo-AppIcon-1024.png"
+cp Resources/Icons/MeiniuTodo-MenuBarIcon.png \
+    "$app_path/Contents/Resources/MeiniuTodo-MenuBarIcon.png"
 
 codesign \
     --force \

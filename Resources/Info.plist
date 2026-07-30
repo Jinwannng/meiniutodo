@@ -8,6 +8,8 @@
 	<string>MeiniuTodo</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.jinwannng.meiniutodo</string>
+	<key>CFBundleIconFile</key>
+	<string>MeiniuTodo-AppIcon-1024.png</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
