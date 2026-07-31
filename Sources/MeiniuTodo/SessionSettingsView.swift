@@ -74,11 +74,6 @@ struct SessionSettingsTabsView: View {
                             )
                             .padding(10)
                     }
-                    .frame(
-                        height: MenuBarPanelLayout.contentHeight(
-                            for: .settings
-                        )
-                    )
 
                 case .activity:
                     ScrollView(.vertical) {
@@ -89,13 +84,14 @@ struct SessionSettingsTabsView: View {
                             )
                             .padding(10)
                     }
-                    .frame(
-                        height: MenuBarPanelLayout.contentHeight(
-                            for: .activity
-                        )
-                    )
                 }
             }
+            .frame(
+                height: MenuBarPanelLayout.contentHeight(
+                    for: selectedTab
+                ),
+                alignment: .topLeading
+            )
             .background(
                 Color.primary.opacity(0.025),
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)

@@ -4,16 +4,10 @@ import SwiftUI
 
 enum MenuBarPanelLayout {
     static let width: CGFloat = 300
+    static let tabContentHeight: CGFloat = 270
 
-    static func contentHeight(for tab: MenuBarPanelTab) -> CGFloat {
-        switch tab {
-        case .timing:
-            return 205
-        case .settings:
-            return 330
-        case .activity:
-            return 270
-        }
+    static func contentHeight(for _: MenuBarPanelTab) -> CGFloat {
+        tabContentHeight
     }
 
     static func panelHeight(
@@ -129,6 +123,11 @@ struct MenuBarPanelView: View {
         .padding(12)
         .frame(
             width: MenuBarPanelLayout.width,
+            height: MenuBarPanelLayout.panelHeight(
+                for: panelModel.selectedTab,
+                isRunning: sessionModel.isRunning,
+                hasLastOutcome: sessionModel.lastOutcome != nil
+            ),
             alignment: .topLeading
         )
         .onAppear {

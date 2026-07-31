@@ -2,15 +2,13 @@ import XCTest
 @testable import MeiniuTodo
 
 final class MenuBarPanelLayoutTests: XCTestCase {
-    func testTabContentHeightsStayCompactAndDistinct() {
-        XCTAssertLessThan(
-            MenuBarPanelLayout.contentHeight(for: .timing),
-            MenuBarPanelLayout.contentHeight(for: .settings)
-        )
-        XCTAssertLessThan(
-            MenuBarPanelLayout.contentHeight(for: .activity),
-            MenuBarPanelLayout.contentHeight(for: .settings)
-        )
+    func testAllTabsShareOneStableContentHeight() {
+        let heights = MenuBarPanelTab.allCases.map {
+            MenuBarPanelLayout.contentHeight(for: $0)
+        }
+
+        XCTAssertEqual(Set(heights).count, 1)
+        XCTAssertEqual(heights.first, 270)
         XCTAssertEqual(MenuBarPanelLayout.width, 300)
     }
 
@@ -35,20 +33,20 @@ final class MenuBarPanelLayoutTests: XCTestCase {
         XCTAssertEqual(withOutcome - base, 22)
     }
 
-    func testSizeKeepsWidthFixedWhileHeightFollowsTab() {
-        let timing = MenuBarPanelLayout.size(
-            for: .timing,
-            isRunning: false,
-            hasLastOutcome: false
-        )
-        let settings = MenuBarPanelLayout.size(
-            for: .settings,
-            isRunning: false,
-            hasLastOutcome: false
-        )
+    func testSizeDoesNotChangeWhenSwitchingTabs() {
+        for isRunning in [false, true] {
+            for hasLastOutcome in [false, true] {
+                let sizes = MenuBarPanelTab.allCases.map {
+                    MenuBarPanelLayout.size(
+                        for: $0,
+                        isRunning: isRunning,
+                        hasLastOutcome: hasLastOutcome
+                    )
+                }
 
-        XCTAssertEqual(timing.width, 300)
-        XCTAssertEqual(settings.width, 300)
-        XCTAssertLessThan(timing.height, settings.height)
+                XCTAssertEqual(Set(sizes.map(\.width)), [300])
+                XCTAssertEqual(Set(sizes.map(\.height)).count, 1)
+            }
+        }
     }
 }

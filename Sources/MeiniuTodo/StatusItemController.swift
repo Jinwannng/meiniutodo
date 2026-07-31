@@ -32,7 +32,6 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     private var sessionObservation: AnyCancellable?
     private var activityObservation: AnyCancellable?
     private var languageObservation: AnyCancellable?
-    private var panelObservation: AnyCancellable?
     private var statusItemUpdatePending = false
     private var hasReservedCountdownWidth = false
     private var appliedPopoverSize: CGSize?
@@ -60,7 +59,6 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         observeSession()
         observeActivity()
         observeLanguage()
-        observePanel()
         updateStatusItem()
     }
 
@@ -84,9 +82,8 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
                 languageModel: languageModel
             )
         )
-        // The panel owns a stable frame. Avoid intermediate SwiftUI intrinsic
-        // measurements being applied to the visible AppKit popover while tabs
-        // are switching between pages of different heights.
+        // SwiftUI and AppKit share one explicit frame. Intrinsic measurements
+        // never resize the visible popover while its selected tab changes.
         hostingController.sizingOptions = []
         popover.contentViewController = hostingController
         updatePopoverSize()
@@ -110,13 +107,6 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         }
     }
 
-    private func observePanel() {
-        panelObservation = panelModel.$selectedTab.sink {
-            [weak self] selectedTab in
-            self?.updatePopoverSize(for: selectedTab)
-        }
-    }
-
     private func observeActivity() {
         activityObservation = activityModel.$observation.sink { [weak self] _ in
             DispatchQueue.main.async {
@@ -134,9 +124,9 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         applyStatusItemUpdate()
     }
 
-    private func updatePopoverSize(for tab: MenuBarPanelTab? = nil) {
+    private func updatePopoverSize() {
         let size = MenuBarPanelLayout.size(
-            for: tab ?? panelModel.selectedTab,
+            for: panelModel.selectedTab,
             isRunning: sessionModel.isRunning,
             hasLastOutcome: sessionModel.lastOutcome != nil
         )
