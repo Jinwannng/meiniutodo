@@ -1,5 +1,8 @@
 # MeiniuTodo
 
+<img width="1254" height="1254" alt="exec-545d8416-bba2-4446-8daa-5bdaf381ffc0" src="https://github.com/user-attachments/assets/27295120-1d1f-47d5-b10f-df8acab644d2" />
+
+
 MeiniuTodo is a privacy-first native macOS menu bar app for lightweight focus
 Sessions. It observes whether the user is actively using the Mac, waits for a
 configurable Activation Window, and starts a Session without recording input
