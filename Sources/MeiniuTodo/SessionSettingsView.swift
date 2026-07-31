@@ -28,14 +28,26 @@ struct SessionSettingsTabsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker(languageModel.text[.panel], selection: $selectedTab) {
+            HStack(spacing: 0) {
                 ForEach(MenuBarPanelTab.allCases) { tab in
-                    Text(tab.title(using: languageModel.text)).tag(tab)
+                    Button {
+                        selectedTab = tab
+                    } label: {
+                        Text(tab.title(using: languageModel.text))
+                            .font(.body)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(MenuBarTabButtonStyle(isSelected: selectedTab == tab))
+                    .accessibilityAddTraits(
+                        selectedTab == tab ? .isSelected : []
+                    )
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .tint(Color(nsColor: .systemGray))
+            .padding(3)
+            .background(
+                Color.primary.opacity(0.08),
+                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+            )
             .frame(maxWidth: .infinity)
 
             Group {
@@ -476,6 +488,25 @@ struct SessionSettingsTabsView: View {
         sessionModel.updateSettings(configuration)
     }
 
+}
+
+private struct MenuBarTabButtonStyle: ButtonStyle {
+    let isSelected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+            .padding(.vertical, 6)
+            .background(
+                (isSelected ? Color.primary.opacity(0.20) : Color.clear)
+                    .opacity(configuration.isPressed ? 0.72 : 1),
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .contentShape(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .animation(.easeOut(duration: 0.12), value: isSelected)
+    }
 }
 
 private struct HoverHelpIcon: View {

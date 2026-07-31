@@ -39,7 +39,7 @@ struct MenuBarPanelView: View {
                     }
                     .buttonStyle(
                         SessionExtensionButtonStyle(
-                            tint: Color(nsColor: .systemBlue)
+                            tint: Color(nsColor: .controlAccentColor)
                         )
                     )
 
@@ -53,7 +53,7 @@ struct MenuBarPanelView: View {
                     }
                     .buttonStyle(
                         SessionExtensionButtonStyle(
-                            tint: Color(nsColor: .systemPurple)
+                            tint: Color(nsColor: .controlAccentColor)
                         )
                     )
                 }
@@ -110,15 +110,9 @@ private struct SessionExtensionButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
             .background(
-                tint.opacity(configuration.isPressed ? 0.24 : 0.14),
+                tint.opacity(configuration.isPressed ? 0.20 : 0.10),
                 in: shape
             )
-            .overlay {
-                shape.strokeBorder(
-                    tint.opacity(configuration.isPressed ? 0.36 : 0.20),
-                    lineWidth: 0.8
-                )
-            }
             .contentShape(shape)
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
             .animation(
