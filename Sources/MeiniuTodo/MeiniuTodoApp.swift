@@ -4,7 +4,7 @@ import SwiftUI
 
 enum MenuBarPanelLayout {
     static let width: CGFloat = 300
-    static let tabContentHeight: CGFloat = 270
+    static let tabContentHeight: CGFloat = 300
 
     static func contentHeight(for _: MenuBarPanelTab) -> CGFloat {
         tabContentHeight

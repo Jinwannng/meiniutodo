@@ -8,7 +8,7 @@ final class MenuBarPanelLayoutTests: XCTestCase {
         }
 
         XCTAssertEqual(Set(heights).count, 1)
-        XCTAssertEqual(heights.first, 270)
+        XCTAssertEqual(heights.first, 300)
         XCTAssertEqual(MenuBarPanelLayout.width, 300)
     }
 

@@ -66,7 +66,7 @@ struct SessionSettingsTabsView: View {
                         .padding(10)
 
                 case .settings:
-                    ScrollView(.vertical) {
+                    ScrollView(.vertical, showsIndicators: false) {
                         generalSettings
                             .frame(
                                 maxWidth: .infinity,
@@ -76,7 +76,7 @@ struct SessionSettingsTabsView: View {
                     }
 
                 case .activity:
-                    ScrollView(.vertical) {
+                    ScrollView(.vertical, showsIndicators: false) {
                         activityStatus
                             .frame(
                                 maxWidth: .infinity,
