@@ -20,6 +20,10 @@ let package = Package(
         .testTarget(
             name: "MeiniuTodoCoreTests",
             dependencies: ["MeiniuTodoCore"]
+        ),
+        .testTarget(
+            name: "MeiniuTodoTests",
+            dependencies: ["MeiniuTodo"]
         )
     ]
 )

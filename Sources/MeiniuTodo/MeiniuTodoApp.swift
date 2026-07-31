@@ -4,11 +4,52 @@ import SwiftUI
 
 enum MenuBarPanelLayout {
     static let width: CGFloat = 300
-    static let height: CGFloat = 560
-    static let contentHeight: CGFloat = 360
 
-    static var size: CGSize {
-        CGSize(width: width, height: height)
+    static func contentHeight(for tab: MenuBarPanelTab) -> CGFloat {
+        switch tab {
+        case .timing:
+            return 205
+        case .settings:
+            return 330
+        case .activity:
+            return 270
+        }
+    }
+
+    static func panelHeight(
+        for tab: MenuBarPanelTab,
+        isRunning: Bool,
+        hasLastOutcome: Bool
+    ) -> CGFloat {
+        let verticalPadding: CGFloat = 24
+        let primaryButtonHeight: CGFloat = 38
+        let extensionButtonsHeight: CGFloat = isRunning ? 42 : 0
+        let tabSelectorHeight: CGFloat = 40
+        let layoutSpacing: CGFloat = 24
+        let outcomeHeight: CGFloat = hasLastOutcome ? 22 : 0
+
+        return verticalPadding
+            + primaryButtonHeight
+            + extensionButtonsHeight
+            + tabSelectorHeight
+            + layoutSpacing
+            + contentHeight(for: tab)
+            + outcomeHeight
+    }
+
+    static func size(
+        for tab: MenuBarPanelTab,
+        isRunning: Bool,
+        hasLastOutcome: Bool
+    ) -> CGSize {
+        CGSize(
+            width: width,
+            height: panelHeight(
+                for: tab,
+                isRunning: isRunning,
+                hasLastOutcome: hasLastOutcome
+            )
+        )
     }
 }
 
@@ -76,8 +117,7 @@ struct MenuBarPanelView: View {
                 activityModel: activityModel,
                 launchAtLoginModel: launchAtLoginModel,
                 languageModel: languageModel,
-                selectedTab: $panelModel.selectedTab,
-                contentHeight: MenuBarPanelLayout.contentHeight
+                selectedTab: $panelModel.selectedTab
             )
 
             if let lastOutcome = sessionModel.lastOutcome {
@@ -89,7 +129,6 @@ struct MenuBarPanelView: View {
         .padding(12)
         .frame(
             width: MenuBarPanelLayout.width,
-            height: MenuBarPanelLayout.height,
             alignment: .topLeading
         )
         .onAppear {

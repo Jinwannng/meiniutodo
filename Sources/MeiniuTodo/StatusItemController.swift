@@ -32,8 +32,10 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     private var sessionObservation: AnyCancellable?
     private var activityObservation: AnyCancellable?
     private var languageObservation: AnyCancellable?
+    private var panelObservation: AnyCancellable?
     private var statusItemUpdatePending = false
     private var hasReservedCountdownWidth = false
+    private var appliedPopoverSize: CGSize?
 
     init(
         sessionModel: SessionModel,
@@ -58,6 +60,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         observeSession()
         observeActivity()
         observeLanguage()
+        observePanel()
         updateStatusItem()
     }
 
@@ -85,14 +88,14 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         // measurements being applied to the visible AppKit popover while tabs
         // are switching between pages of different heights.
         hostingController.sizingOptions = []
-        hostingController.preferredContentSize = MenuBarPanelLayout.size
         popover.contentViewController = hostingController
-        popover.contentSize = MenuBarPanelLayout.size
+        updatePopoverSize()
     }
 
     private func observeSession() {
         sessionObservation = sessionModel.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async {
+                self?.updatePopoverSize()
                 self?.updateStatusItem()
             }
         }
@@ -101,8 +104,16 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
     private func observeLanguage() {
         languageObservation = languageModel.$language.sink { [weak self] _ in
             DispatchQueue.main.async {
+                self?.updatePopoverSize()
                 self?.updateStatusItem()
             }
+        }
+    }
+
+    private func observePanel() {
+        panelObservation = panelModel.$selectedTab.sink {
+            [weak self] selectedTab in
+            self?.updatePopoverSize(for: selectedTab)
         }
     }
 
@@ -121,6 +132,19 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         }
 
         applyStatusItemUpdate()
+    }
+
+    private func updatePopoverSize(for tab: MenuBarPanelTab? = nil) {
+        let size = MenuBarPanelLayout.size(
+            for: tab ?? panelModel.selectedTab,
+            isRunning: sessionModel.isRunning,
+            hasLastOutcome: sessionModel.lastOutcome != nil
+        )
+        guard appliedPopoverSize != size else { return }
+
+        popover.contentViewController?.preferredContentSize = size
+        popover.contentSize = size
+        appliedPopoverSize = size
     }
 
     private func applyStatusItemUpdate() {
@@ -226,6 +250,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
             return
         }
         sessionModel.clearAwayMarkerOnMenuOpen()
+        updatePopoverSize()
         NSApp.activate(ignoringOtherApps: true)
         popover.show(
             relativeTo: button.bounds,

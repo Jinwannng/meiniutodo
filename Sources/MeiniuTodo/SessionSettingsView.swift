@@ -25,7 +25,6 @@ struct SessionSettingsTabsView: View {
     @ObservedObject var languageModel: AppLanguageModel
 
     @Binding var selectedTab: MenuBarPanelTab
-    var contentHeight: CGFloat? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -57,20 +56,44 @@ struct SessionSettingsTabsView: View {
             .frame(maxWidth: .infinity)
 
             Group {
-                if let contentHeight {
+                switch selectedTab {
+                case .timing:
+                    timingSettings
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .topLeading
+                        )
+                        .padding(10)
+
+                case .settings:
                     ScrollView(.vertical) {
-                        tabContent
+                        generalSettings
                             .frame(
                                 maxWidth: .infinity,
                                 alignment: .topLeading
                             )
                             .padding(10)
                     }
-                    .frame(height: contentHeight)
-                } else {
-                    tabContent
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .padding(10)
+                    .frame(
+                        height: MenuBarPanelLayout.contentHeight(
+                            for: .settings
+                        )
+                    )
+
+                case .activity:
+                    ScrollView(.vertical) {
+                        activityStatus
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .topLeading
+                            )
+                            .padding(10)
+                    }
+                    .frame(
+                        height: MenuBarPanelLayout.contentHeight(
+                            for: .activity
+                        )
+                    )
                 }
             }
             .background(
@@ -86,18 +109,6 @@ struct SessionSettingsTabsView: View {
             }
         }
         .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private var tabContent: some View {
-        switch selectedTab {
-        case .timing:
-            timingSettings
-        case .settings:
-            generalSettings
-        case .activity:
-            activityStatus
-        }
     }
 
     private var timingSettings: some View {
