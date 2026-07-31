@@ -25,13 +25,19 @@ struct SessionSettingsTabsView: View {
     @ObservedObject var languageModel: AppLanguageModel
 
     @Binding var selectedTab: MenuBarPanelTab
+    var contentHeight: CGFloat? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 0) {
                 ForEach(MenuBarPanelTab.allCases) { tab in
                     Button {
-                        selectedTab = tab
+                        var transaction = Transaction()
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) {
+                            selectedTab = tab
+                        }
                     } label: {
                         Text(tab.title(using: languageModel.text))
                             .font(.body)
@@ -51,17 +57,22 @@ struct SessionSettingsTabsView: View {
             .frame(maxWidth: .infinity)
 
             Group {
-                switch selectedTab {
-                case .timing:
-                    timingSettings
-                case .settings:
-                    generalSettings
-                case .activity:
-                    activityStatus
+                if let contentHeight {
+                    ScrollView(.vertical) {
+                        tabContent
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .topLeading
+                            )
+                            .padding(10)
+                    }
+                    .frame(height: contentHeight)
+                } else {
+                    tabContent
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .padding(10)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(10)
             .background(
                 Color.primary.opacity(0.025),
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -75,6 +86,18 @@ struct SessionSettingsTabsView: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch selectedTab {
+        case .timing:
+            timingSettings
+        case .settings:
+            generalSettings
+        case .activity:
+            activityStatus
+        }
     }
 
     private var timingSettings: some View {
@@ -505,7 +528,6 @@ private struct MenuBarTabButtonStyle: ButtonStyle {
             .contentShape(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
             )
-            .animation(.easeOut(duration: 0.12), value: isSelected)
     }
 }
 

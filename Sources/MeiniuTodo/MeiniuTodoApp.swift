@@ -2,6 +2,16 @@ import AppKit
 import MeiniuTodoCore
 import SwiftUI
 
+enum MenuBarPanelLayout {
+    static let width: CGFloat = 300
+    static let height: CGFloat = 560
+    static let contentHeight: CGFloat = 360
+
+    static var size: CGSize {
+        CGSize(width: width, height: height)
+    }
+}
+
 struct MenuBarPanelView: View {
     @ObservedObject var sessionModel: SessionModel
     @ObservedObject var activityModel: ActivityModel
@@ -66,7 +76,8 @@ struct MenuBarPanelView: View {
                 activityModel: activityModel,
                 launchAtLoginModel: launchAtLoginModel,
                 languageModel: languageModel,
-                selectedTab: $panelModel.selectedTab
+                selectedTab: $panelModel.selectedTab,
+                contentHeight: MenuBarPanelLayout.contentHeight
             )
 
             if let lastOutcome = sessionModel.lastOutcome {
@@ -76,7 +87,11 @@ struct MenuBarPanelView: View {
             }
         }
         .padding(12)
-        .frame(width: 300, alignment: .leading)
+        .frame(
+            width: MenuBarPanelLayout.width,
+            height: MenuBarPanelLayout.height,
+            alignment: .topLeading
+        )
         .onAppear {
             launchAtLoginModel.refresh()
         }

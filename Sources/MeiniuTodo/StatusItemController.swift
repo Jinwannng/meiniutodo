@@ -73,7 +73,7 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
-        popover.contentViewController = NSHostingController(
+        let hostingController = NSHostingController(
             rootView: MenuBarPanelView(
                 sessionModel: sessionModel,
                 activityModel: activityModel,
@@ -81,6 +81,13 @@ final class StatusItemController: NSObject, ObservableObject, NSPopoverDelegate 
                 languageModel: languageModel
             )
         )
+        // The panel owns a stable frame. Avoid intermediate SwiftUI intrinsic
+        // measurements being applied to the visible AppKit popover while tabs
+        // are switching between pages of different heights.
+        hostingController.sizingOptions = []
+        hostingController.preferredContentSize = MenuBarPanelLayout.size
+        popover.contentViewController = hostingController
+        popover.contentSize = MenuBarPanelLayout.size
     }
 
     private func observeSession() {
