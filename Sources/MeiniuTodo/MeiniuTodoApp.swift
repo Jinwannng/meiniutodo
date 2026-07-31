@@ -12,7 +12,7 @@ struct MenuBarPanelView: View {
     @State private var primaryButtonHovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             Button {
                 if sessionModel.isRunning {
                     sessionModel.stop()
@@ -29,16 +29,35 @@ struct MenuBarPanelView: View {
 
             if sessionModel.isRunning {
                 HStack(spacing: 8) {
-                    Button(languageModel.text.extendSession(minutes: 5)) {
+                    Button {
                         sessionModel.extend(by: 5 * 60)
+                    } label: {
+                        Label(
+                            languageModel.text.extendSession(minutes: 5),
+                            systemImage: "clock.badge.plus"
+                        )
                     }
-                    Button(languageModel.text.extendSession(minutes: 10)) {
+                    .buttonStyle(
+                        SessionExtensionButtonStyle(
+                            tint: Color(nsColor: .systemBlue)
+                        )
+                    )
+
+                    Button {
                         sessionModel.extend(by: 10 * 60)
+                    } label: {
+                        Label(
+                            languageModel.text.extendSession(minutes: 10),
+                            systemImage: "clock.badge.plus"
+                        )
                     }
+                    .buttonStyle(
+                        SessionExtensionButtonStyle(
+                            tint: Color(nsColor: .systemPurple)
+                        )
+                    )
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .contain)
             }
 
@@ -73,6 +92,39 @@ struct MenuBarPanelView: View {
         }
 
         return languageModel.text[.startSession]
+    }
+}
+
+private struct SessionExtensionButtonStyle: ButtonStyle {
+    let tint: Color
+
+    private let shape = RoundedRectangle(
+        cornerRadius: 9,
+        style: .continuous
+    )
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.medium))
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 7)
+            .background(
+                tint.opacity(configuration.isPressed ? 0.24 : 0.14),
+                in: shape
+            )
+            .overlay {
+                shape.strokeBorder(
+                    tint.opacity(configuration.isPressed ? 0.36 : 0.20),
+                    lineWidth: 0.8
+                )
+            }
+            .contentShape(shape)
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(
+                .easeOut(duration: 0.12),
+                value: configuration.isPressed
+            )
     }
 }
 
