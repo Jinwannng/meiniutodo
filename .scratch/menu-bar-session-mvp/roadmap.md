@@ -2,7 +2,10 @@
 
 Status: ready-for-human
 
-Last updated: 2026-07-31
+Last updated: 2026-08-03
+
+Current gate: the 0.5.0 implementation is complete and awaiting the unified
+human acceptance pass.
 
 ## Product direction
 
@@ -81,26 +84,27 @@ event instead of independently inferring state transitions.
 
 ## Roadmap
 
-### 0.2.1 — Boundary Correctness
+### 0.2.1 — Boundary Correctness (implemented)
 
 Implementation TODO: [10-boundary-correctness-0.2.1.md](issues/10-boundary-correctness-0.2.1.md)
 
-This is the next development branch and the next release gate.
+This slice was implemented as the first post-0.2 correction and is included in
+the current 0.5.0 acceptance build. Its historical issue remains the source of
+the detailed acceptance checklist.
 
-- Show HUD for completed and away outcomes.
-- Fix notification sound authorization and delivery.
-- Fix the nested-circle HUD icon composition.
-- Use factual, declarative end copy.
-- Make all three timing values directly editable by keyboard while retaining
-  Stepper controls.
-- Preserve exactly-once behavior, recovery behavior, and existing Session
-  semantics.
+- [x] Show HUD for completed and away outcomes.
+- [x] Fix notification sound authorization and delivery.
+- [x] Fix the nested-circle HUD icon composition.
+- [x] Use factual, declarative end copy.
+- [x] Make all three timing values directly editable by keyboard while
+      retaining Stepper controls.
+- [x] Preserve exactly-once behavior, recovery behavior, and existing Session
+      semantics.
 
-The first release can use neutral completed copy until continuity metadata is
-available. It must not make a stronger “uninterrupted” claim than the engine
-can prove.
+The current build uses continuity metadata to avoid making a stronger
+“uninterrupted” claim than the engine can prove.
 
-### 0.3 — Meiniu Signal
+### 0.3 — Meiniu Signal (implemented)
 
 Build the product-level feedback system on top of `SessionEvent` and
 `FeedbackPolicy`.
@@ -113,21 +117,32 @@ Signal weighting:
 | Manual start | Short confirmation | None | None | Live countdown |
 | Completed, uninterrupted | Strongest | Full Meiniu motif | Factual | Solid dot |
 | Completed after grace recovery | Medium | Short motif | Factual | Hollow dot |
-| Away-ended | Muted closure | Silent by default, optional tail | Factual | Muted marker |
+| Away-ended | Muted closure | Silent by default | Factual | Muted marker |
 | Cancelled | Short neutral confirmation | None | None | None |
 
-Product work:
+Product work included in the current build:
 
-- Add completion/away/restored HUD presentations and localized icon families.
-- Add continuity metadata so signal weight and copy remain truthful.
-- Introduce an original Meiniu signature sound, not a copied TomatoBar asset.
-- Keep one sound owner per event to prevent HUD and notification double-play.
-- Rotate a small deterministic pool of factual copy; keep titles stable.
-- Add a passive recent-outcome marker to the menu bar.
-- Add a non-blinking, passive countdown tint/weight change in the final two
+- [x] Add completion/away/restored HUD presentations and localized icon families.
+- [x] Add continuity metadata so signal weight and copy remain truthful.
+- [x] Introduce an original Meiniu signature sound, not a copied TomatoBar asset.
+- [x] Keep one sound owner per event to prevent HUD and notification double-play.
+- [x] Rotate a small deterministic pool of factual copy; keep titles stable.
+- [x] Add a passive recent-outcome marker to the menu bar.
+- [x] Add a non-blinking, passive countdown tint/weight change in the final two
   minutes.
-- Add simple feedback settings: HUD, sound mode, sound volume/preview,
+- [x] Add simple feedback settings: HUD, sound mode, sound volume/preview,
   notifications, recent marker, and final-warning toggle.
+
+The current 0.5.0 delivery model uses one primary end-feedback surface at a
+time:
+
+- HUD mode shows the in-app HUD and does not send an end notification.
+- Notification Center mode sends the system notification and does not show the
+  end HUD.
+- Sound is an independent policy. System Default is used for completed
+  Notification Center reminders; Meiniu Signature plays the local signature
+  sound for completed events; Away and cancelled events are quiet by default.
+- If Notification Center permission is denied, the app falls back to HUD mode.
 
 Recommended marker behavior:
 
@@ -138,7 +153,7 @@ Recommended marker behavior:
 - Store only the latest result, timestamp, duration, and continuity; do not
   create a full history database in this release.
 
-### 0.3 Experimental — Passive Engagement Spike
+### 0.3 Experimental — Passive Engagement (implemented, opt-in)
 
 Explore aggregate macOS power assertions as weak supporting evidence.
 
@@ -157,7 +172,7 @@ music, downloads, `caffeinate`, lock/sleep, Sandbox behavior, and energy use.
 Power assertions are not a general reading detector; if they do not materially
 reduce false away detection, they should remain opt-in or be removed.
 
-### 0.4 — Explainable Autopilot
+### 0.4 — Explainable Autopilot (implemented)
 
 - [x] Explain the current Session state and the last end reason in the menu.
 - [x] Show a low-interaction return receipt after an away-ended Session.
@@ -166,7 +181,7 @@ reduce false away detection, they should remain opt-in or be removed.
 - [x] Improve recovered-session feedback so stale HUDs are not shown after
       relaunch.
 
-### 0.5 — Calm Controls and Local Awareness
+### 0.5 — Calm Controls and Local Awareness (implemented)
 
 - [x] Quick duration presets for 20, 40, and 60 minutes.
 - [x] URL scheme for explicit start/stop/toggle/extend/show control.
@@ -192,6 +207,8 @@ Keep the main settings surface small:
 - Show end HUD.
 - Sound mode and preview.
 - End reminders.
+- Delivery mode: HUD or Notification Center.
+- Sound mode: off, system default, or Meiniu Signature.
 - Recent outcome marker.
 - Final two-minute passive warning.
 

@@ -10,8 +10,8 @@ Status: ready-for-human
 
 Complete the first post-0.2 feedback correction as one end-to-end vertical
 slice. Session lifecycle behavior must remain unchanged while completed and
-away outcomes become visible, audible through the configured notification
-channel, and editable through keyboard-friendly settings.
+away outcomes become visible through the selected delivery mode, with the
+configured sound policy and keyboard-friendly settings.
 
 The slice covers:
 
@@ -57,12 +57,18 @@ notification actions, automatic next Sessions, or break cycles in this slice.
 
 ### Notification sound
 
-- [ ] Explicitly enabling end reminders requests both `.alert` and `.sound`.
-- [ ] Completed and away notifications set a default notification sound when
-      sound is enabled.
-- [ ] Cancellation still produces neither an end notification nor a sound.
-- [ ] Permission denial does not affect Session lifecycle behavior.
-- [ ] Notification and HUD feedback do not produce duplicate audio events.
+- [x] Explicitly enabling Notification Center delivery requests both `.alert`
+      and `.sound`.
+- [x] In Notification Center mode, completed reminders can use the system
+      default sound when System Default sound mode is selected.
+- [x] Away reminders are quiet by default.
+- [x] In HUD mode, Meiniu Signature can provide the completed-event sound;
+      this does not create a second system notification.
+- [x] Cancellation still produces neither an end notification nor a sound.
+- [x] Permission denial does not affect Session lifecycle behavior and falls
+      back to HUD delivery.
+- [x] HUD and Notification Center are mutually exclusive end-feedback modes,
+      so one Session event cannot produce duplicate surface feedback.
 
 ### Keyboard-editable timing settings
 
@@ -96,7 +102,7 @@ notification actions, automatic next Sessions, or break cycles in this slice.
       replaceable notification client.
 - [x] Tests cover duration parsing, validation, commit/revert behavior, and
       settings persistence.
-- [x] `swift test` passes with no failures (99/99).
+- [x] `swift test` passes with no failures (107/107).
 - [x] `./scripts/build-app.sh` builds and signs the app successfully.
 
 ### Manual acceptance
@@ -107,10 +113,16 @@ notification actions, automatic next Sessions, or break cycles in this slice.
       persists after reopening the panel.
 - [ ] Type `30s` into Activation Window and `3m` into Away Grace; verify both
       values display and persist correctly.
-- [ ] Complete one Session while continuing input: exactly one completed HUD,
-      one notification, and one sound occur.
-- [ ] Start another Session, stop input until Away Grace expires: exactly one
-      away HUD and one notification occur, with no duplicate sound.
+- [ ] In HUD mode, complete one Session while continuing input: exactly one
+      completed HUD appears; no end notification is sent.
+- [ ] In HUD mode, start another Session and stop input until Away Grace
+      expires: exactly one away HUD appears and no sound plays by default.
+- [ ] In Notification Center mode, complete one Session while continuing input:
+      exactly one notification appears and the selected system sound plays.
+- [ ] In Notification Center mode, start another Session and stop input until
+      Away Grace expires: exactly one silent away notification appears.
+- [ ] In HUD mode with Meiniu Signature selected, a completed Session plays one
+      signature sound and does not send a system notification.
 - [ ] Cancel a Session manually: no end notification and no sound occur.
 - [ ] Verify the HUD in light mode, dark mode, Reduce Transparency, and Reduce
       Motion; the icon does not appear as nested circles or a power button.
@@ -128,3 +140,5 @@ coordinator, and Session HUD infrastructure are available.
   first implementation target on `codex/0.2.1-boundary-correctness`.
 - 2026-07-31: Automated implementation and verification are complete in the
   0.5.0 acceptance build. Manual criteria remain open for unified acceptance.
+- 2026-08-03: Documentation aligned with the current mutually exclusive HUD /
+  Notification Center delivery model and quiet away-sound policy.

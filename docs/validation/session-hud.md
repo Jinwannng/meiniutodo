@@ -64,17 +64,25 @@ This protocol verifies Issues 09 and 10 on a real Mac. Run the freshly built
    out-of-range values; confirm the last valid value remains and an inline
    validation message is visible. Press Escape during an edit; confirm the
    previous value returns.
-4. Enable end reminders. Confirm macOS asks for notification alerts and
-   sounds. If permission is denied, confirm Session behavior still works.
-5. Continue input until the one-minute Session completes. Confirm exactly one
-   completed HUD, one notification, and one default notification sound; the
-   duration in the HUD and notification is the actual Session duration.
-6. Start another Session and stop input until Away Grace expires. Confirm
-   exactly one away HUD, one notification, and one default notification sound.
-7. Start another Session and cancel it manually. Confirm no end notification
+4. Select HUD delivery. Select Meiniu Signature sound if testing in-app sound;
+   otherwise select Sound Off. Complete one one-minute Session. Confirm exactly
+   one completed HUD, no end notification, and one signature sound only when
+   Meiniu Signature is selected. Confirm the actual duration appears in the HUD
+   copy.
+5. Start another Session and stop input until Away Grace expires. Confirm
+   exactly one away HUD, no end notification, and no sound by default.
+6. Select Notification Center delivery. Confirm macOS asks for notification
+   alerts and sounds. If permission is denied, confirm the app falls back to
+   HUD delivery and Session behavior still works.
+7. With System Default sound selected, complete one Session. Confirm exactly
+   one notification, one system sound, no end HUD, and the actual Session
+   duration in the notification.
+8. Start another Session and stop input until Away Grace expires. Confirm
+   exactly one silent away notification and no end HUD.
+9. Start another Session and cancel it manually. Confirm no end notification
    and no sound occur.
-8. Repeat the end-boundary checks in English and Simplified Chinese. Confirm
-   no copy tells the user to rest, take a break, or implies uninterrupted use.
+10. Repeat the end-boundary checks in English and Simplified Chinese. Confirm
+    no copy tells the user to rest, take a break, or implies uninterrupted use.
 
 ## Appearance and accessibility
 
@@ -92,7 +100,8 @@ Passing behavior:
 - Reduce Transparency uses a stable opaque system surface with a visible
   boundary and readable primary foreground.
 - Reduce Motion uses fade-only presentation without scale or movement.
-- Started and cancelled remain distinguishable without relying on color alone.
+- Started, completed, away, and cancelled remain distinguishable without
+  relying on color alone.
 - No transition flashes an opaque full-state color before the Glass surface
   appears.
 - After launching in Dark appearance, the first HUD opens directly in the
