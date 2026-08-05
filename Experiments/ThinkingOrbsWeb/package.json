@@ -1,0 +1,17 @@
+{
+  "name": "meiniu-thinking-orbs-experiment",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build --base=./ && ../../scripts/build-thinking-orbs.sh"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "thinking-orbs": "0.2.0"
+  },
+  "devDependencies": {
+    "vite": "6.1.0"
+  }
+}

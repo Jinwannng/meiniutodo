@@ -107,16 +107,16 @@ private struct SessionHUDView: View {
     private var statusIcon: some View {
         switch presentation.kind {
         case .started:
-            baseIcon("timer")
+            thinkingOrb(.working)
         case .completed:
-            baseIcon("checkmark")
+            thinkingOrb(.breathing)
         case .away:
-            baseIcon("figure.walk")
+            thinkingOrb(.listening)
         case .returnedAfterAway:
-            baseIcon("arrow.uturn.backward")
+            thinkingOrb(.connecting)
         case .cancelled:
             ZStack(alignment: .bottomTrailing) {
-                baseIcon("timer")
+                thinkingOrb(.solving)
 
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .semibold))
@@ -129,12 +129,10 @@ private struct SessionHUDView: View {
         }
     }
 
-    private func baseIcon(_ symbolName: String) -> some View {
-        Image(systemName: symbolName)
-            .font(.system(size: 23, weight: .semibold))
-            .symbolRenderingMode(.monochrome)
-            .foregroundStyle(.primary)
+    private func thinkingOrb(_ state: ThinkingOrbWebState) -> some View {
+        ThinkingOrbWebView(state: state, size: 20)
             .frame(width: 28, height: 28)
+            .accessibilityHidden(true)
     }
 
     private var semanticTint: Color {
