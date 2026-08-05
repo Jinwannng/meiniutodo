@@ -207,6 +207,10 @@ final class SessionHUDController {
         observeReturnReceipt()
         observeSettings()
         observeLanguage()
+
+        if sessionModel.configuration.showsSessionHUD {
+            preparePanelIfNeeded()
+        }
     }
 
     deinit {
@@ -290,7 +294,10 @@ final class SessionHUDController {
     }
 
     private func settingsChanged(enabled: Bool) {
-        guard !enabled else { return }
+        guard !enabled else {
+            preparePanelIfNeeded()
+            return
+        }
 
         _ = coordinator.observe(
             sessionModel.update,
@@ -431,6 +438,16 @@ final class SessionHUDController {
             return
         }
         updateContent(of: panel, presentation: presentation)
+    }
+
+    private func preparePanelIfNeeded() {
+        guard panel == nil else { return }
+
+        let preparedPanel = makePanel(kind: .started)
+        preparedPanel.alphaValue = 0
+        preparedPanel.setContentSize(Self.hudSize)
+        preparedPanel.contentView?.layoutSubtreeIfNeeded()
+        panel = preparedPanel
     }
 
     private func makePanel(kind: SessionHUDKind) -> SessionHUDPanel {

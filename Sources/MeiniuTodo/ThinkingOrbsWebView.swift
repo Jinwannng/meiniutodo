@@ -21,7 +21,15 @@ enum ThinkingOrbWebTheme: String {
     case dark
 }
 
+private struct ThinkingOrbWebConfiguration: Equatable {
+    let state: ThinkingOrbWebState
+    let size: Int
+    let theme: ThinkingOrbWebTheme
+}
+
 struct ThinkingOrbWebView: NSViewRepresentable {
+    private static let readyHandlerName = "thinkingOrbsReady"
+
     let state: ThinkingOrbWebState
     let size: Int
     let theme: ThinkingOrbWebTheme
@@ -29,56 +37,58 @@ struct ThinkingOrbWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.suppressesIncrementalRendering = false
+        configuration.userContentController.add(
+            context.coordinator,
+            name: Self.readyHandlerName
+        )
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.underPageBackgroundColor = .clear
         webView.setValue(false, forKey: "drawsBackground")
+        webView.navigationDelegate = context.coordinator
+        context.coordinator.attach(to: webView)
+        context.coordinator.update(to: webConfiguration)
         load(
-            state: state,
-            size: size,
-            theme: theme,
+            webConfiguration,
             into: webView,
-            coordinator: context.coordinator
+            resourceRootURL: Self.resourceRootURL
         )
         return webView
     }
 
     func updateNSView(_ webView: WKWebView, context: Context) {
-        guard context.coordinator.loadedState != state
-            || context.coordinator.loadedSize != size
-            || context.coordinator.loadedTheme != theme else {
-            return
-        }
-
-        load(
-            state: state,
-            size: size,
-            theme: theme,
-            into: webView,
-            coordinator: context.coordinator
-        )
+        context.coordinator.update(to: webConfiguration)
     }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
-    private func load(
-        state: ThinkingOrbWebState,
-        size: Int,
-        theme: ThinkingOrbWebTheme,
-        into webView: WKWebView,
+    static func dismantleNSView(
+        _ webView: WKWebView,
         coordinator: Coordinator
     ) {
-        guard let rootURL = Bundle.main.url(
-            forResource: "ThinkingOrbsDemo",
-            withExtension: nil
-        ) ?? Bundle.module.url(
-            forResource: "ThinkingOrbsDemo",
-            withExtension: nil
-        ) else {
-            return
-        }
+        webView.stopLoading()
+        webView.navigationDelegate = nil
+        webView.configuration.userContentController
+            .removeScriptMessageHandler(forName: readyHandlerName)
+        coordinator.detach()
+    }
+
+    private var webConfiguration: ThinkingOrbWebConfiguration {
+        ThinkingOrbWebConfiguration(
+            state: state,
+            size: size,
+            theme: theme
+        )
+    }
+
+    private func load(
+        _ configuration: ThinkingOrbWebConfiguration,
+        into webView: WKWebView,
+        resourceRootURL: URL?
+    ) {
+        guard let rootURL = resourceRootURL else { return }
 
         let indexURL = rootURL.appendingPathComponent("index.html")
         var components = URLComponents(
@@ -86,21 +96,116 @@ struct ThinkingOrbWebView: NSViewRepresentable {
             resolvingAgainstBaseURL: false
         )
         components?.queryItems = [
-            URLQueryItem(name: "state", value: state.rawValue),
-            URLQueryItem(name: "size", value: String(size)),
-            URLQueryItem(name: "theme", value: theme.rawValue),
+            URLQueryItem(
+                name: "state",
+                value: configuration.state.rawValue
+            ),
+            URLQueryItem(name: "size", value: String(configuration.size)),
+            URLQueryItem(
+                name: "theme",
+                value: configuration.theme.rawValue
+            ),
         ]
 
         guard let requestedURL = components?.url else { return }
-        coordinator.loadedState = state
-        coordinator.loadedSize = size
-        coordinator.loadedTheme = theme
         webView.loadFileURL(requestedURL, allowingReadAccessTo: rootURL)
     }
 
-    final class Coordinator: NSObject {
-        var loadedState: ThinkingOrbWebState?
-        var loadedSize: Int?
-        var loadedTheme: ThinkingOrbWebTheme?
+    private static var resourceRootURL: URL? {
+        Bundle.main.url(
+            forResource: "ThinkingOrbsDemo",
+            withExtension: nil
+        ) ?? Bundle.module.url(
+            forResource: "ThinkingOrbsDemo",
+            withExtension: nil
+        )
+    }
+
+    final class Coordinator: NSObject,
+        WKNavigationDelegate,
+        WKScriptMessageHandler {
+        private weak var webView: WKWebView?
+        private var desiredConfiguration: ThinkingOrbWebConfiguration?
+        private var appliedConfiguration: ThinkingOrbWebConfiguration?
+        private var isReady = false
+
+        func attach(to webView: WKWebView) {
+            self.webView = webView
+        }
+
+        func detach() {
+            webView = nil
+            desiredConfiguration = nil
+            appliedConfiguration = nil
+            isReady = false
+        }
+
+        fileprivate func update(to configuration: ThinkingOrbWebConfiguration) {
+            desiredConfiguration = configuration
+            applyDesiredConfigurationIfReady()
+        }
+
+        func webView(
+            _: WKWebView,
+            didStartProvisionalNavigation _: WKNavigation!
+        ) {
+            isReady = false
+            appliedConfiguration = nil
+        }
+
+        func webView(
+            _: WKWebView,
+            didFail _: WKNavigation!,
+            withError _: Error
+        ) {
+            isReady = false
+            appliedConfiguration = nil
+        }
+
+        func webView(
+            _: WKWebView,
+            didFailProvisionalNavigation _: WKNavigation!,
+            withError _: Error
+        ) {
+            isReady = false
+            appliedConfiguration = nil
+        }
+
+        func userContentController(
+            _: WKUserContentController,
+            didReceive message: WKScriptMessage
+        ) {
+            guard message.name == ThinkingOrbWebView.readyHandlerName else {
+                return
+            }
+
+            isReady = true
+            applyDesiredConfigurationIfReady()
+        }
+
+        private func applyDesiredConfigurationIfReady() {
+            guard isReady,
+                  let webView,
+                  let desiredConfiguration,
+                  desiredConfiguration != appliedConfiguration else {
+                return
+            }
+
+            appliedConfiguration = desiredConfiguration
+            let script = """
+            window.MeiniuThinkingOrbs?.update({
+              state: '\(desiredConfiguration.state.rawValue)',
+              size: \(desiredConfiguration.size),
+              theme: '\(desiredConfiguration.theme.rawValue)'
+            });
+            """
+            webView.evaluateJavaScript(script) { [weak self] _, error in
+                guard error != nil,
+                      self?.appliedConfiguration == desiredConfiguration else {
+                    return
+                }
+                self?.appliedConfiguration = nil
+            }
+        }
     }
 }

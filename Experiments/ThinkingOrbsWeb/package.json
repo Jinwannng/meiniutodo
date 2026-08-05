@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "vite build --base=./ && ../../scripts/build-thinking-orbs.sh"
+    "build": "vite build && ../../scripts/build-thinking-orbs.sh"
   },
   "dependencies": {
     "react": "18.3.1",
