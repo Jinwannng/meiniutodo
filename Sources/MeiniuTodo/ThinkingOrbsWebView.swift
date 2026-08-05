@@ -16,9 +16,15 @@ enum ThinkingOrbWebState: String {
     case shaping
 }
 
+enum ThinkingOrbWebTheme: String {
+    case light
+    case dark
+}
+
 struct ThinkingOrbWebView: NSViewRepresentable {
     let state: ThinkingOrbWebState
     let size: Int
+    let theme: ThinkingOrbWebTheme
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -30,6 +36,7 @@ struct ThinkingOrbWebView: NSViewRepresentable {
         load(
             state: state,
             size: size,
+            theme: theme,
             into: webView,
             coordinator: context.coordinator
         )
@@ -38,13 +45,15 @@ struct ThinkingOrbWebView: NSViewRepresentable {
 
     func updateNSView(_ webView: WKWebView, context: Context) {
         guard context.coordinator.loadedState != state
-            || context.coordinator.loadedSize != size else {
+            || context.coordinator.loadedSize != size
+            || context.coordinator.loadedTheme != theme else {
             return
         }
 
         load(
             state: state,
             size: size,
+            theme: theme,
             into: webView,
             coordinator: context.coordinator
         )
@@ -57,10 +66,14 @@ struct ThinkingOrbWebView: NSViewRepresentable {
     private func load(
         state: ThinkingOrbWebState,
         size: Int,
+        theme: ThinkingOrbWebTheme,
         into webView: WKWebView,
         coordinator: Coordinator
     ) {
         guard let rootURL = Bundle.main.url(
+            forResource: "ThinkingOrbsDemo",
+            withExtension: nil
+        ) ?? Bundle.module.url(
             forResource: "ThinkingOrbsDemo",
             withExtension: nil
         ) else {
@@ -75,16 +88,19 @@ struct ThinkingOrbWebView: NSViewRepresentable {
         components?.queryItems = [
             URLQueryItem(name: "state", value: state.rawValue),
             URLQueryItem(name: "size", value: String(size)),
+            URLQueryItem(name: "theme", value: theme.rawValue),
         ]
 
         guard let requestedURL = components?.url else { return }
         coordinator.loadedState = state
         coordinator.loadedSize = size
+        coordinator.loadedTheme = theme
         webView.loadFileURL(requestedURL, allowingReadAccessTo: rootURL)
     }
 
     final class Coordinator: NSObject {
         var loadedState: ThinkingOrbWebState?
         var loadedSize: Int?
+        var loadedTheme: ThinkingOrbWebTheme?
     }
 }

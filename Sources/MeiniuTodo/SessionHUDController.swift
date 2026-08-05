@@ -13,6 +13,9 @@ private struct SessionHUDView: View {
     let presentation: SessionHUDPresentation
     let text: AppLocalization
 
+    @Environment(\.colorScheme)
+    private var colorScheme
+
     @Environment(\.accessibilityReduceTransparency)
     private var reduceTransparency
 
@@ -130,7 +133,11 @@ private struct SessionHUDView: View {
     }
 
     private func thinkingOrb(_ state: ThinkingOrbWebState) -> some View {
-        ThinkingOrbWebView(state: state, size: 20)
+        ThinkingOrbWebView(
+            state: state,
+            size: 20,
+            theme: colorScheme == .dark ? .dark : .light
+        )
             .frame(width: 28, height: 28)
             .accessibilityHidden(true)
     }

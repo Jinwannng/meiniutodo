@@ -3,7 +3,7 @@ set -euo pipefail
 
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 web_root="$project_root/Experiments/ThinkingOrbsWeb"
-resource_root="$project_root/Resources/ThinkingOrbsDemo"
+resource_root="$project_root/Sources/MeiniuTodo/Resources/ThinkingOrbsDemo"
 
 rm -rf "$resource_root"
 mkdir -p "$resource_root"

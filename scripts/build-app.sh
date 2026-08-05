@@ -15,7 +15,8 @@ cp Resources/Icons/MeiniuTodo-AppIcon-1024.png \
     "$app_path/Contents/Resources/MeiniuTodo-AppIcon-1024.png"
 cp Resources/Icons/MeiniuTodo-MenuBarIcon.png \
     "$app_path/Contents/Resources/MeiniuTodo-MenuBarIcon.png"
-cp -R Resources/ThinkingOrbsDemo \
+rm -rf "$app_path/Contents/Resources/ThinkingOrbsDemo"
+cp -R Sources/MeiniuTodo/Resources/ThinkingOrbsDemo \
     "$app_path/Contents/Resources/ThinkingOrbsDemo"
 
 codesign \
