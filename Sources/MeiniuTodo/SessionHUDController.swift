@@ -31,7 +31,7 @@ private struct SessionHUDView: View {
     private var reduceMotion
 
     private let shape = RoundedRectangle(
-        cornerRadius: 32,
+        cornerRadius: 24,
         style: .continuous
     )
 
@@ -46,7 +46,7 @@ private struct SessionHUDView: View {
                 value: model.isPresented
             )
             .padding(8)
-            .frame(width: 360, height: 96)
+            .frame(width: 280, height: 72)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(localized.title)
             .accessibilityValue(localized.detail)
@@ -57,13 +57,13 @@ private struct SessionHUDView: View {
             size: .md,
             colorVariant: .ocean,
             theme: .dark,
-            duration: 3.2,
+            duration: 2.0,
             active: true,
-            borderRadius: 32,
+            borderRadius: 24,
             strength: 0.55
         ) {
             content
-                .frame(width: 344, height: 80)
+                .frame(width: 264, height: 56)
                 .background {
                     shape.fill(Color(red: 0.105, green: 0.11, blue: 0.12))
                 }
@@ -84,20 +84,12 @@ private struct SessionHUDView: View {
     }
 
     private var content: some View {
-        HStack(spacing: 10) {
-            if model.presentation.kind == .cancelled {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color(nsColor: .systemRed))
-            }
-
-            Text(localized.title)
-                .font(.system(size: 15.5, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.92))
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .padding(.horizontal, 16)
+        Text(localized.title)
+            .font(.system(size: 15.5, weight: .semibold))
+            .foregroundStyle(Color.white.opacity(0.92))
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .padding(.horizontal, 16)
     }
 
     private var localized: LocalizedSessionHUD {
@@ -113,7 +105,7 @@ private struct SessionHUDView: View {
 
 @MainActor
 final class SessionHUDController {
-    private static let hudSize = NSSize(width: 360, height: 96)
+    private static let hudSize = NSSize(width: 280, height: 72)
 
     private let sessionModel: SessionModel
     private let languageModel: AppLanguageModel
