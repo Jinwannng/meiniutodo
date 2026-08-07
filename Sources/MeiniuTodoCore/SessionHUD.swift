@@ -61,24 +61,6 @@ public enum SessionHUDPlacement {
     }
 }
 
-public struct SessionHUDMotionProfile: Equatable, Sendable {
-    public let scales: [CGFloat]
-    public let keyTimes: [Double]
-    public let duration: TimeInterval
-    public let exitScale: CGFloat
-    public let exitDuration: TimeInterval
-}
-
-public enum SessionHUDMotion {
-    public static let profile = SessionHUDMotionProfile(
-        scales: [0.88, 1.065, 0.975, 1],
-        keyTimes: [0, 0.48, 0.76, 1],
-        duration: 0.38,
-        exitScale: 0.96,
-        exitDuration: 0.16
-    )
-}
-
 public struct SessionHUDPresentation: Equatable, Sendable {
     public let sequence: UInt
     public let kind: SessionHUDKind

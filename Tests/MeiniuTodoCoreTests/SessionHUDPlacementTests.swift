@@ -59,14 +59,4 @@ final class SessionHUDPlacementTests: XCTestCase {
         XCTAssertLessThanOrEqual(hudFrame.maxY, screenFrame.maxY)
     }
 
-    func testMotionUsesAStationaryElasticScaleCurve() {
-        let profile = SessionHUDMotion.profile
-
-        XCTAssertEqual(profile.scales.first, 0.88)
-        XCTAssertGreaterThan(profile.scales[1], 1.05)
-        XCTAssertLessThan(profile.scales[2], 1)
-        XCTAssertEqual(profile.scales.last, 1)
-        XCTAssertEqual(profile.scales.count, profile.keyTimes.count)
-        XCTAssertEqual(profile.duration, 0.38)
-    }
 }

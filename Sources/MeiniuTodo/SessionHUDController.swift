@@ -1,7 +1,7 @@
 import AppKit
 import Combine
+import BorderBeamKit
 import MeiniuTodoCore
-import QuartzCore
 import SwiftUI
 
 private final class SessionHUDPanel: NSPanel {
@@ -9,29 +9,41 @@ private final class SessionHUDPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+@MainActor
+private final class SessionHUDViewModel: ObservableObject {
+    @Published var presentation: SessionHUDPresentation
+    @Published var text: AppLocalization
+    @Published var isPresented = false
+
+    init(
+        presentation: SessionHUDPresentation,
+        text: AppLocalization
+    ) {
+        self.presentation = presentation
+        self.text = text
+    }
+}
+
 private struct SessionHUDView: View {
-    let presentation: SessionHUDPresentation
-    let text: AppLocalization
+    @ObservedObject var model: SessionHUDViewModel
 
-    @Environment(\.colorScheme)
-    private var colorScheme
-
-    @Environment(\.accessibilityReduceTransparency)
-    private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
 
     private let shape = RoundedRectangle(
-        cornerRadius: 15,
+        cornerRadius: 32,
         style: .continuous
     )
-    private let orbSize: CGFloat = 64
 
     var body: some View {
         surface
-            .shadow(
-                color: Color.black.opacity(0.08),
-                radius: 14,
-                x: 0,
-                y: 3
+            .opacity(model.isPresented ? 1 : 0)
+            .offset(y: model.isPresented ? 0 : 10)
+            .scaleEffect(model.isPresented ? 1 : 0.97)
+            .blur(radius: model.isPresented ? 0 : 4)
+            .animation(
+                reduceMotion ? nil : .easeOut(duration: 0.32),
+                value: model.isPresented
             )
             .padding(8)
             .frame(width: 360, height: 96)
@@ -40,57 +52,48 @@ private struct SessionHUDView: View {
             .accessibilityValue(localized.detail)
     }
 
-    private var chrome: some View {
-        content
-            .frame(width: 344, height: 80)
-    }
-
-    @ViewBuilder
     private var surface: some View {
-        if reduceTransparency {
-            chrome
+        BorderBeam(
+            size: .md,
+            colorVariant: .ocean,
+            theme: .dark,
+            duration: 3.2,
+            active: true,
+            borderRadius: 32,
+            strength: 0.55
+        ) {
+            content
+                .frame(width: 344, height: 80)
                 .background {
-                    ZStack {
-                        shape.fill(Color(nsColor: .windowBackgroundColor))
-                        shape.fill(semanticTint)
-                    }
+                    shape.fill(Color(red: 0.105, green: 0.11, blue: 0.12))
                 }
                 .overlay {
                     shape.strokeBorder(
-                        Color.primary.opacity(0.14),
+                        Color.white.opacity(0.08),
                         lineWidth: 0.75
                     )
                 }
-        } else if #available(macOS 26.0, *) {
-            chrome
-                .glassEffect(
-                    .regular.tint(semanticTint),
-                    in: shape
-                )
-        } else {
-            chrome
-                .background {
-                    ZStack {
-                        shape.fill(.regularMaterial)
-                        shape.fill(semanticTint)
-                    }
-                }
-                .overlay {
-                    shape.strokeBorder(
-                        Color.primary.opacity(0.10),
-                        lineWidth: 0.75
-                    )
-                }
+                .clipShape(shape)
         }
+        .shadow(
+            color: Color.black.opacity(0.28),
+            radius: 12,
+            x: 0,
+            y: 4
+        )
     }
 
     private var content: some View {
-        HStack(spacing: 14) {
-            statusIcon
+        HStack(spacing: 10) {
+            if model.presentation.kind == .cancelled {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color(nsColor: .systemRed))
+            }
 
             Text(localized.title)
                 .font(.system(size: 15.5, weight: .semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.white.opacity(0.92))
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -98,73 +101,13 @@ private struct SessionHUDView: View {
     }
 
     private var localized: LocalizedSessionHUD {
-        text.sessionHUD(
-            presentation.kind,
-            actualDuration: presentation.event?.actualDuration
-                ?? presentation.returnReceipt?.actualDuration,
-            continuity: presentation.event?.continuity,
-            copySeed: presentation.event?.id
+        model.text.sessionHUD(
+            model.presentation.kind,
+            actualDuration: model.presentation.event?.actualDuration
+                ?? model.presentation.returnReceipt?.actualDuration,
+            continuity: model.presentation.event?.continuity,
+            copySeed: model.presentation.event?.id
         )
-    }
-
-    @ViewBuilder
-    private var statusIcon: some View {
-        ZStack(alignment: .bottomTrailing) {
-            thinkingOrb
-
-            if presentation.kind == .cancelled {
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(
-                        Color(nsColor: .systemRed).opacity(0.78)
-                    )
-                    .offset(x: 6, y: 6)
-            }
-        }
-        .frame(width: orbSize, height: orbSize)
-    }
-
-    private var thinkingOrb: some View {
-        ThinkingOrbWebView(
-            state: .working,
-            size: 64,
-            speed: 0.95,
-            theme: colorScheme == .dark ? .dark : .light
-        )
-            .frame(width: orbSize, height: orbSize)
-            .accessibilityHidden(true)
-    }
-
-    private var semanticTint: Color {
-        let intensityMultiplier: Double
-        switch presentation.intensity {
-        case .strongest:
-            intensityMultiplier = 1
-        case .medium:
-            intensityMultiplier = 0.68
-        case .muted:
-            intensityMultiplier = 0.45
-        case .neutral:
-            intensityMultiplier = 0.85
-        }
-
-        switch presentation.kind {
-        case .started:
-            return Color(nsColor: .systemGreen)
-                .opacity(0.14 * intensityMultiplier)
-        case .completed:
-            return Color(nsColor: .systemBlue)
-                .opacity(0.13 * intensityMultiplier)
-        case .away:
-            return Color(nsColor: .systemOrange)
-                .opacity(0.15 * intensityMultiplier)
-        case .returnedAfterAway:
-            return Color(nsColor: .systemTeal)
-                .opacity(0.13 * intensityMultiplier)
-        case .cancelled:
-            return Color(nsColor: .systemRed)
-                .opacity(0.16 * intensityMultiplier)
-        }
     }
 }
 
@@ -177,6 +120,7 @@ final class SessionHUDController {
 
     private var coordinator: SessionHUDCoordinator
     private var panel: SessionHUDPanel?
+    private var viewModel: SessionHUDViewModel?
     private var dismissTimer: Timer?
     private var sessionObservation: AnyCancellable?
     private var returnReceiptObservation: AnyCancellable?
@@ -315,13 +259,10 @@ final class SessionHUDController {
             visibleFrame: screen.visibleFrame,
             position: sessionModel.configuration.hudPosition
         )
-        let reduceMotion =
-            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let wasVisible = panel.isVisible
 
         visibleSequence = presentation.sequence
         dismissTimer?.invalidate()
-        panel.contentView?.layer?.removeAllAnimations()
         panel.alphaValue = 1
         panel.setFrame(finalFrame, display: false)
 
@@ -330,39 +271,9 @@ final class SessionHUDController {
             panel.contentView?.displayIfNeeded()
         }
 
-        if !reduceMotion {
-            animatePresentation(in: panel, fadesIn: !wasVisible)
-        }
-
+        viewModel?.isPresented = true
         scheduleDismissal(for: presentation)
         self.panel = panel
-    }
-
-    private func animatePresentation(
-        in panel: SessionHUDPanel,
-        fadesIn: Bool
-    ) {
-        guard let layer = panel.contentView?.layer else { return }
-        let profile = SessionHUDMotion.profile
-        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
-        scale.values = profile.scales.map { NSNumber(value: $0) }
-        scale.keyTimes = profile.keyTimes.map { NSNumber(value: $0) }
-        scale.duration = profile.duration
-        scale.timingFunctions = [
-            CAMediaTimingFunction(name: .easeOut),
-            CAMediaTimingFunction(name: .easeInEaseOut),
-            CAMediaTimingFunction(name: .easeOut),
-        ]
-        layer.add(scale, forKey: "meiniuTodo.hud.present.scale")
-
-        if fadesIn {
-            let opacity = CABasicAnimation(keyPath: "opacity")
-            opacity.fromValue = 0
-            opacity.toValue = 1
-            opacity.duration = profile.duration * 0.42
-            opacity.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            layer.add(opacity, forKey: "meiniuTodo.hud.present.opacity")
-        }
     }
 
     private func scheduleDismissal(
@@ -390,35 +301,21 @@ final class SessionHUDController {
 
         let reduceMotion =
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let profile = SessionHUDMotion.profile
-        if !reduceMotion, let layer = panel.contentView?.layer {
-            let scale = CABasicAnimation(keyPath: "transform.scale")
-            scale.fromValue = 1
-            scale.toValue = profile.exitScale
-            scale.duration = profile.exitDuration
-            scale.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            layer.add(scale, forKey: "meiniuTodo.hud.dismiss.scale")
-        }
-
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = reduceMotion ? 0 : profile.exitDuration
-            context.timingFunction = CAMediaTimingFunction(
-                name: .easeIn
-            )
-            panel.animator().alphaValue = 0
-        } completionHandler: { [weak self, weak panel] in
-            Task { @MainActor [weak self, weak panel] in
-                guard self?.visibleSequence == sequence else { return }
-                panel?.orderOut(nil)
-                self?.visibleSequence = nil
-            }
+        viewModel?.isPresented = false
+        let duration = reduceMotion ? 0 : 0.22
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            [weak self, weak panel] in
+            guard let self, self.visibleSequence == sequence else { return }
+            panel?.orderOut(nil)
+            panel?.alphaValue = 0
+            self.visibleSequence = nil
         }
     }
 
     private func dismissImmediately() {
         dismissTimer?.invalidate()
         dismissTimer = nil
-        panel?.contentView?.layer?.removeAllAnimations()
+        viewModel?.isPresented = false
         panel?.orderOut(nil)
         panel?.alphaValue = 0
         visibleSequence = nil
@@ -451,15 +348,17 @@ final class SessionHUDController {
             defer: false
         )
         panel.appearance = NSApp.effectiveAppearance
+        let viewModel = SessionHUDViewModel(
+            presentation: SessionHUDPresentation(
+                sequence: 0,
+                kind: kind,
+                dismissAt: .distantFuture
+            ),
+            text: languageModel.text
+        )
+        self.viewModel = viewModel
         panel.contentViewController = NSHostingController(
-            rootView: SessionHUDView(
-                presentation: SessionHUDPresentation(
-                    sequence: 0,
-                    kind: kind,
-                    dismissAt: .distantFuture
-                ),
-                text: languageModel.text
-            )
+            rootView: SessionHUDView(model: viewModel)
         )
         panel.contentView?.wantsLayer = true
         panel.isOpaque = false
@@ -485,19 +384,11 @@ final class SessionHUDController {
     }
 
     private func updateContent(
-        of panel: SessionHUDPanel,
+        of _: SessionHUDPanel,
         presentation: SessionHUDPresentation
     ) {
-        let view = SessionHUDView(
-            presentation: presentation,
-            text: languageModel.text
-        )
-        if let hostingController =
-            panel.contentViewController as? NSHostingController<SessionHUDView> {
-            hostingController.rootView = view
-        } else {
-            panel.contentViewController = NSHostingController(rootView: view)
-        }
+        viewModel?.presentation = presentation
+        viewModel?.text = languageModel.text
     }
 
     private func targetScreen() -> NSScreen {
