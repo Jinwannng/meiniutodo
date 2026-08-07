@@ -1,82 +1,41 @@
-# MeiniuTodo
+<div align="center">
+  <img src="Resources/Icons/MeiniuTodo-AppIcon-1024.png" alt="MeiniuTodo logo" width="160">
+  <h1>MeiniuTodo</h1>
+  <p>A quiet, native macOS menu bar companion for long stretches at your Mac.</p>
+</div>
 
-MeiniuTodo is a quiet, native macOS menu bar companion for people who spend
-long stretches using a computer.
+MeiniuTodo notices sustained activity, starts a Session automatically, and
+leaves a calm signal when the Session ends. It stays in the background and
+does not tell you what to do next.
 
-It notices sustained activity, starts a Session automatically, and leaves a
-calm factual signal when that Session ends. It does not tell you what you
-should do next.
+## How it works
 
-Current development release: **0.5.0 (build 5)**. The project currently
-builds from source; a notarized public distribution is not available yet.
+- After one minute of continuous activity, a Session starts automatically.
+- A Session lasts 40 minutes by default.
+- Leaving the Mac for less than one minute does not end the Session.
+- Staying away for one minute ends the Session as away.
+- The remaining time is visible in the menu bar.
+- The end signal can appear as a HUD or a macOS notification.
 
-## What it does
-
-- Starts a Session after a configurable period of continuous activity.
-- Uses a 40-minute Session by default.
-- Allows a short absence without immediately ending the Session.
-- Ends a Session when the Away Grace Period expires or the Session completes.
-- Shows the remaining time in the menu bar.
-- Provides a brief HUD or a macOS Notification Center reminder at the end.
-- Offers an optional Meiniu signature sound for completed Sessions.
-- Lets you type timing values directly while keeping the stepper controls.
-- Keeps a small recent-outcome marker and a lightweight daily summary.
-- Includes English and Simplified Chinese localization.
-- Supports keyboard navigation, VoiceOver, Reduce Motion, and Reduce
-  Transparency.
-
-## Default behavior
-
-| Setting | Default |
-| --- | --- |
-| Session duration | 40 minutes |
-| Activation Window | 1 minute |
-| Away Grace Period | 1 minute |
-| Automatic start | On |
-| Menu bar countdown | On |
-| Automatic-start HUD | Off |
-| End delivery | HUD |
-| Sound | Quiet in the default HUD mode |
-| Launch at login | Off |
-
-The app keeps the Session countdown running during Away Grace. Returning before
-the grace period ends preserves the original Session deadline. Completed and
-away outcomes remain distinct, and away feedback is quiet by default.
-
-## Feedback choices
-
-MeiniuTodo keeps the end of a Session noticeable without making it urgent.
-
-- **HUD** shows a short, non-interactive visual signal and does not send an end
-  notification.
-- **Notification Center** sends a local notification and does not show the end
-  HUD. Permission is requested only when this mode is enabled.
-- **Meiniu Signature** plays a short original sound for completed Sessions.
-- **System Default** uses the normal macOS notification sound when a completed
-  Notification Center reminder is delivered.
-- Away-ended and cancelled Sessions are silent by default.
+All timing values can be changed in Settings, including by typing directly.
 
 ## Privacy
 
-MeiniuTodo only needs to know whether the Mac has been used recently. It does
-not record:
+MeiniuTodo only checks whether the Mac has been used recently. It does not
+record what you type, where you click, which app is in front, or what is on
+screen. Settings and recovery data stay on your Mac. There is no account,
+analytics, sync, or network service.
 
-- what you type;
-- where you point or click;
-- which app is in front;
-- what is shown on screen;
-- an account, history database, or online activity profile.
+## Current status
 
-Settings and the minimum information needed to recover an interrupted Session
-stay on the Mac. The app has no account, sync service, analytics, or network
-dependency.
+**0.5.0 (Build 5)** — merged to `main`.
 
-## Requirements
-
-- macOS 14 or later
-- Xcode and the Apple Swift toolchain
+The current build has 106 tests passing. It is available as source code and is
+not yet notarized for public distribution.
 
 ## Build from source
+
+Requirements: macOS 14 or later, Xcode, and the Apple Swift toolchain.
 
 ```sh
 swift test
@@ -84,18 +43,11 @@ swift test
 open .build/MeiniuTodo.app
 ```
 
-The current build has 107 automated tests passing. Local builds are ad-hoc
-signed for development and are not notarized for public distribution.
-
 ## Learn more
 
 - [Project status](docs/project-status.md)
 - [Product roadmap](.scratch/menu-bar-session-mvp/roadmap.md)
-- [Manual HUD and boundary validation](docs/validation/session-hud.md)
-- [Passive engagement experiment](docs/validation/passive-engagement.md)
+- [Manual validation](docs/validation/session-hud.md)
 
-## Design references
-
-MeiniuTodo takes inspiration from the calm active-use visibility of Aware and
-the clear boundary feedback of TomatoBar. It remains a separate native app and
-does not reuse their source code or sound assets.
+MeiniuTodo is inspired by Aware and TomatoBar, but remains a separate native
+app with its own code and visual identity.
