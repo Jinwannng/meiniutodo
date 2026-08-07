@@ -22,6 +22,12 @@ public enum BeamTheme: String, CaseIterable, Sendable {
     case auto
 }
 
+/// Direction of travel for the rotating beam family (`sm` / `md`).
+public enum BeamDirection: String, CaseIterable, Sendable {
+    case clockwise
+    case counterClockwise
+}
+
 /// Color variant for the beam effect.
 public enum BeamColorVariant: String, CaseIterable, Sendable {
     case colorful

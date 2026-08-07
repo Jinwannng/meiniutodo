@@ -55,7 +55,8 @@ private struct SessionHUDView: View {
     private var surface: some View {
         BorderBeam(
             size: .md,
-            colorVariant: .ocean,
+            colorVariant: beamVariant,
+            direction: beamDirection,
             theme: .dark,
             duration: 2.0,
             active: true,
@@ -81,6 +82,24 @@ private struct SessionHUDView: View {
             x: 0,
             y: 4
         )
+    }
+
+    private var beamVariant: BeamColorVariant {
+        switch model.presentation.kind {
+        case .started, .completed, .away, .returnedAfterAway:
+            return .ocean
+        case .cancelled:
+            return .sunset
+        }
+    }
+
+    private var beamDirection: BeamDirection {
+        switch model.presentation.kind {
+        case .started, .completed, .away, .returnedAfterAway:
+            return .clockwise
+        case .cancelled:
+            return .counterClockwise
+        }
     }
 
     private var content: some View {

@@ -6,6 +6,7 @@ import SwiftUI
 struct RotateBeamConfig {
     let size: BeamSize
     let variant: BeamColorVariant
+    let direction: BeamDirection
     let theme: String
     let staticColors: Bool
     let duration: Double
@@ -96,7 +97,13 @@ struct RotateBeamConfig {
     // ── Per-frame values ──
 
     func beamAngle(at t: Double) -> Double {
-        (t / duration).truncatingRemainder(dividingBy: 1)
+        let phase = (t / duration).truncatingRemainder(dividingBy: 1)
+        switch direction {
+        case .clockwise:
+            return phase
+        case .counterClockwise:
+            return phase == 0 ? 0 : 1 - phase
+        }
     }
 
     /// Rotate-family hue shift: ±hueRange ping-pong over 12 s (web keyframes).

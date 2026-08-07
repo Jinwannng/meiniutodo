@@ -17,6 +17,7 @@ import SwiftUI
 public struct BorderBeam<Content: View>: View {
     private let size: BeamSize
     private let colorVariant: BeamColorVariant
+    private let direction: BeamDirection
     private let theme: BeamTheme
     private let staticColors: Bool
     private let duration: Double?
@@ -44,6 +45,7 @@ public struct BorderBeam<Content: View>: View {
     public init(
         size: BeamSize = .md,
         colorVariant: BeamColorVariant = .colorful,
+        direction: BeamDirection = .clockwise,
         theme: BeamTheme = .dark,
         staticColors: Bool = false,
         duration: Double? = nil,
@@ -60,6 +62,7 @@ public struct BorderBeam<Content: View>: View {
     ) {
         self.size = size
         self.colorVariant = colorVariant
+        self.direction = direction
         self.theme = theme
         self.staticColors = staticColors
         self.duration = duration
@@ -152,6 +155,7 @@ public struct BorderBeam<Content: View>: View {
         RotateBeamConfig(
             size: size,
             variant: colorVariant,
+            direction: direction,
             theme: resolvedTheme,
             staticColors: finalStaticColors,
             duration: duration ?? BeamSpec.shared.defaults.duration.rotate,
@@ -204,6 +208,7 @@ public extension View {
     func borderBeam(
         _ size: BeamSize = .md,
         colorVariant: BeamColorVariant = .colorful,
+        direction: BeamDirection = .clockwise,
         theme: BeamTheme = .dark,
         staticColors: Bool = false,
         duration: Double? = nil,
@@ -220,6 +225,7 @@ public extension View {
         BorderBeam(
             size: size,
             colorVariant: colorVariant,
+            direction: direction,
             theme: theme,
             staticColors: staticColors,
             duration: duration,
