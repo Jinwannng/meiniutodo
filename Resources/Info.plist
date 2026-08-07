@@ -8,16 +8,29 @@
 	<string>MeiniuTodo</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.jinwannng.meiniutodo</string>
+	<key>CFBundleIconFile</key>
+	<string>MeiniuTodo-AppIcon-1024.png</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>MeiniuTodo</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.meiniutodo.commands</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>meiniutodo</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>0.5.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>5</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>

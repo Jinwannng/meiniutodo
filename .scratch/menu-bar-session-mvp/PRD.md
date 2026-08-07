@@ -2,6 +2,10 @@
 
 Status: ready-for-human
 
+Current implementation: `0.5.0` on the `05` acceptance branch. This document
+is the product baseline; the current delivery model and human checks are kept
+in the [roadmap](roadmap.md) and [acceptance checklist](../../docs/acceptance/0.5-roadmap-completion.md).
+
 ## Problem Statement
 
 People can spend long stretches using a Mac without deliberately starting a timer. Traditional focus timers require an explicit action before every Session, so they are easy to forget and add friction. A useful menu bar app should quietly recognize sustained Activity, start a Session automatically, tolerate brief absences, and end the Session predictably without demanding ongoing interaction.
@@ -20,7 +24,9 @@ The app runs quietly:
 - no pause/resume workflow;
 - no automatic next Session while Activity remains continuous;
 - a minimal menu bar status;
-- a basic end reminder for completed and away-ended Sessions;
+  - a calm end signal for completed and away-ended Sessions, delivered through
+    either the HUD or Notification Center;
+  - an optional Meiniu Signature sound for completed Sessions;
 - local storage only, with no analytics or network service.
 
 Default values are a 1-minute Activation Window, a 40-minute Session, and a 1-minute Away Grace Period.
@@ -111,6 +117,16 @@ Default values are a 1-minute Activation Window, a 40-minute Session, and a 1-mi
 - Request notification permission only in response to an explicit user action enabling reminders.
 - Send minimal local notifications for completed and away outcomes. Do not notify for start or cancellation.
 - If notification permission is unavailable, preserve Session behavior and reflect the result in menu bar state without repeated prompts.
+- Treat HUD and Notification Center as mutually exclusive end-feedback modes;
+  if Notification Center permission is denied, fall back to HUD delivery.
+- Keep completed sound policy independent from the visual delivery mode; away
+  and cancelled outcomes are quiet by default.
+- Allow direct keyboard editing of timing values while retaining native stepper
+  controls.
+- Keep a passive recent-outcome marker and daily aggregate summary available
+  without building a full event-history database.
+- Use aggregate power assertions only as an opt-in experimental signal during an
+  existing Session; never use them to identify an app or trigger a Session.
 - Use `SMAppService` for the explicit launch-at-login setting.
 - Use privacy-safe `OSLog` entries for lifecycle and error diagnosis. Do not log input details.
 - Do not add history, analytics, a database, or network services in the MVP.
@@ -137,22 +153,17 @@ Default values are a 1-minute Activation Window, a 40-minute Session, and a 1-mi
 
 ## Out of Scope
 
-- HUD presentation
-- Notification channel selection, animation, positioning, and preview
 - Notification action buttons
-- Custom or bundled sounds
 - Pause/resume
 - Automatic next Session
 - Break Sessions or Pomodoro cycles
 - Global keyboard shortcuts
-- Session history and statistics
-- Daily summaries
+- Detailed Session history and statistics
 - Data export
 - Accounts, sync, cloud storage, analytics, or telemetry
 - Per-application tracking
 - Key values, pointer positions, screen capture, or content inspection
 - iOS, iPadOS, visionOS, or Windows versions
-- Broad localization and accessibility polish beyond correct native labels and controls
 - App Store packaging, notarization, and public release automation
 
 ## Further Notes
@@ -165,10 +176,13 @@ Default values are a 1-minute Activation Window, a 40-minute Session, and a 1-mi
   - Session duration: 40 minutes
   - Away Grace Period: 1 minute
   - Show remaining time: on
-  - End reminders: requires explicit permission opt-in
+  - End delivery: HUD
+  - Sound: off in the default HUD mode
   - Launch at login: off
 - Suggested configurable ranges:
   - Activation Window: 10 seconds to 30 minutes
   - Session duration: 1 to 180 minutes
   - Away Grace Period: 10 seconds to 30 minutes
-- The first implementation gate is an ActivityDetector/menu bar prototype. Full MVP implementation should not proceed until that gate verifies permissions, sandbox behavior, update reliability, and idle energy use.
+- The initial ActivityDetector/menu bar gate is complete. The current release
+  gate is unified human acceptance of Session boundaries, feedback delivery,
+  accessibility, and multi-display HUD behavior.
