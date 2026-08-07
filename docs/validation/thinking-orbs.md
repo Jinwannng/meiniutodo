@@ -27,10 +27,10 @@ open .build/MeiniuTodo.app
 1. Open the MeiniuTodo menu bar popover.
 2. Leave **Show Session HUD** enabled.
 3. Start a Session manually.
-4. Confirm the start HUD immediately shows the dotted `working` orb inside the
-   existing native HUD surface. It must be visibly animated for the whole HUD
-   presentation; an empty 28 × 28 placeholder is a failure.
-5. Stop the Session and confirm the cancel HUD shows the `solving` orb with
+4. Confirm the start HUD immediately shows the 64 px dotted `working` orb inside
+   the experimental HUD. It must be visibly animated for the full 3-second
+   presentation; an empty icon area or a clipped orb is a failure.
+5. Stop the Session and confirm the cancel HUD keeps the same `working` orb with
    the existing cancellation badge.
 6. Repeat in both Light and Dark appearance.
 7. Turn on **Reduce Motion** in macOS Accessibility settings and repeat. The
@@ -38,6 +38,7 @@ open .build/MeiniuTodo.app
 8. Disconnect from the network and repeat steps 3–5. The HUD should still
    render because the Thinking Orbs files are local app resources.
 
-The experiment intentionally keeps the existing HUD timing, placement,
-localization, accessibility label, and interaction behavior unchanged. Only
-the status icon renderer is replaced.
+The experiment intentionally keeps the existing placement, localization,
+accessibility label, and interaction behavior unchanged. The status icon is
+replaced by the exact renderer configuration:
+`<ThinkingOrb state="working" size={64} speed={0.95} />`.
