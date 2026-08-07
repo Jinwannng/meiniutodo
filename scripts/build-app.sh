@@ -7,7 +7,7 @@ cd "$project_root"
 swift build -c release
 bin_path="$(swift build -c release --show-bin-path)"
 binary_path="$bin_path/MeiniuTodo"
-app_path="${MEINIUTODO_APP_PATH:-$project_root/.build/MeiniuTodo_exp.app}"
+app_path="${MEINIUTODO_APP_PATH:-$project_root/.build/MeiniuTodo.app}"
 
 mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources"
 cp "$binary_path" "$app_path/Contents/MacOS/MeiniuTodo"
