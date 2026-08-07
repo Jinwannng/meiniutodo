@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="Resources/Icons/MeiniuTodo-AppIcon-1024.png" alt="MeiniuTodo logo" width="160">
+  <img src="Resources/Icons/MeiniuTodo-Logo-Transparent.png" alt="MeiniuTodo logo" width="160">
   <h1>MeiniuTodo</h1>
   <p>A quiet, native macOS menu bar companion for long stretches at your Mac.</p>
 </div>
