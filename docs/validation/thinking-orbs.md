@@ -19,7 +19,7 @@ npm run build
 cd ../..
 swift test
 ./scripts/build-app.sh
-open .build/MeiniuTodo.app
+open .build/MeiniuTodo_exp.app
 ```
 
 ## Manual acceptance
