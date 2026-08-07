@@ -11,6 +11,23 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
     public let duration: TimeInterval
     public let awayGracePeriod: TimeInterval
     public let activityIsActive: Bool
+    public let hadAwayGrace: Bool
+    public let usedPassiveSupport: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case startedAt
+        case deadline
+        case mostRecentActivityAt
+        case startMode
+        case state
+        case awayDeadline
+        case duration
+        case awayGracePeriod
+        case activityIsActive
+        case hadAwayGrace
+        case usedPassiveSupport
+    }
 
     public init(
         id: UUID,
@@ -22,7 +39,9 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
         awayDeadline: Date?,
         duration: TimeInterval,
         awayGracePeriod: TimeInterval,
-        activityIsActive: Bool
+        activityIsActive: Bool,
+        hadAwayGrace: Bool = false,
+        usedPassiveSupport: Bool = false
     ) {
         self.id = id
         self.startedAt = startedAt
@@ -34,6 +53,45 @@ public struct ActiveSessionSnapshot: Codable, Equatable, Sendable {
         self.duration = duration
         self.awayGracePeriod = awayGracePeriod
         self.activityIsActive = activityIsActive
+        self.hadAwayGrace = hadAwayGrace
+        self.usedPassiveSupport = usedPassiveSupport
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        startedAt = try container.decode(Date.self, forKey: .startedAt)
+        deadline = try container.decode(Date.self, forKey: .deadline)
+        mostRecentActivityAt = try container.decodeIfPresent(
+            Date.self,
+            forKey: .mostRecentActivityAt
+        )
+        startMode = try container.decode(
+            SessionStartMode.self,
+            forKey: .startMode
+        )
+        state = try container.decode(SessionState.self, forKey: .state)
+        awayDeadline = try container.decodeIfPresent(
+            Date.self,
+            forKey: .awayDeadline
+        )
+        duration = try container.decode(TimeInterval.self, forKey: .duration)
+        awayGracePeriod = try container.decode(
+            TimeInterval.self,
+            forKey: .awayGracePeriod
+        )
+        activityIsActive = try container.decode(
+            Bool.self,
+            forKey: .activityIsActive
+        )
+        hadAwayGrace = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .hadAwayGrace
+        ) ?? false
+        usedPassiveSupport = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .usedPassiveSupport
+        ) ?? false
     }
 
     var isValid: Bool {
@@ -132,7 +190,9 @@ public struct SessionRuntime {
                 configuration: configuration,
                 restoring: snapshot
             )
-            self.update = engine.handle(.advance(to: now))
+            self.update = Self.recoveredUpdate(
+                engine.handle(.advance(to: now))
+            )
             self.engine = engine
         case .active:
             store.clear()
@@ -179,5 +239,12 @@ public struct SessionRuntime {
         } else {
             store.clear()
         }
+    }
+
+    private static func recoveredUpdate(
+        _ update: SessionUpdate
+    ) -> SessionUpdate {
+        guard let event = update.event else { return update }
+        return update.with(event: event.with(deliveryContext: .recovered))
     }
 }

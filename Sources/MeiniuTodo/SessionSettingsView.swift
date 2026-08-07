@@ -1,3 +1,4 @@
+import AppKit
 import MeiniuTodoCore
 import SwiftUI
 
@@ -27,36 +28,95 @@ struct SessionSettingsTabsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker(languageModel.text[.panel], selection: $selectedTab) {
+            HStack(spacing: 0) {
                 ForEach(MenuBarPanelTab.allCases) { tab in
-                    Text(tab.title(using: languageModel.text)).tag(tab)
+                    Button {
+                        var transaction = Transaction()
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) {
+                            selectedTab = tab
+                        }
+                    } label: {
+                        Text(tab.title(using: languageModel.text))
+                            .font(.body)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(MenuBarTabButtonStyle(isSelected: selectedTab == tab))
+                    .accessibilityAddTraits(
+                        selectedTab == tab ? .isSelected : []
+                    )
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
+            .padding(3)
+            .background(
+                Color.primary.opacity(0.08),
+                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+            )
             .frame(maxWidth: .infinity)
 
-            GroupBox {
-                Group {
-                    switch selectedTab {
-                    case .timing:
-                        timingSettings
-                    case .settings:
+            Group {
+                switch selectedTab {
+                case .timing:
+                    timingSettings
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .topLeading
+                        )
+                        .padding(10)
+
+                case .settings:
+                    ScrollView(.vertical, showsIndicators: false) {
                         generalSettings
-                    case .activity:
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .topLeading
+                            )
+                            .padding(10)
+                    }
+
+                case .activity:
+                    ScrollView(.vertical, showsIndicators: false) {
                         activityStatus
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .topLeading
+                            )
+                            .padding(10)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(4)
             }
-            .frame(height: 196)
+            .frame(
+                height: MenuBarPanelLayout.contentHeight(
+                    for: selectedTab
+                ),
+                alignment: .topLeading
+            )
+            .background(
+                Color.primary.opacity(0.025),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        Color.primary.opacity(0.09),
+                        lineWidth: 0.8
+                    )
+            }
         }
         .frame(maxWidth: .infinity)
     }
 
     private var timingSettings: some View {
         VStack(spacing: 10) {
+            HStack {
+                Spacer()
+                HoverHelpIcon(
+                    label: languageModel.text[.timingHelp],
+                    message: languageModel.text[.timingNote]
+                )
+            }
+
             durationRow(
                 title: languageModel.text[.sessionDuration],
                 value: sessionModel.configuration.duration,
@@ -64,6 +124,28 @@ struct SessionSettingsTabsView: View {
                 step: 60
             ) { value in
                 updateConfiguration { $0.duration = value }
+            }
+
+            HStack(spacing: 6) {
+                Text(languageModel.text[.quickPresets])
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                ForEach([20, 40, 60], id: \.self) { minutes in
+                    Button("\(minutes)m") {
+                        updateConfiguration {
+                            $0.duration = TimeInterval(minutes * 60)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityLabel(
+                        "\(languageModel.text[.sessionDuration]) "
+                            + languageModel.text.duration(
+                                TimeInterval(minutes * 60)
+                            )
+                    )
+                }
             }
 
             durationRow(
@@ -83,10 +165,6 @@ struct SessionSettingsTabsView: View {
             ) { value in
                 updateConfiguration { $0.awayGracePeriod = value }
             }
-
-            panelNote(languageModel.text[.timingNote])
-
-            Spacer(minLength: 0)
         }
     }
 
@@ -102,25 +180,119 @@ struct SessionSettingsTabsView: View {
                 isOn: boolBinding(\.showsRemainingTime)
             )
 
-            Toggle(
-                languageModel.text[.showSessionHUD],
-                isOn: boolBinding(\.showsSessionHUD)
+            enumPicker(
+                title: languageModel.text[.notificationDelivery],
+                selection: Binding(
+                    get: { sessionModel.configuration.notificationDelivery },
+                    set: { sessionModel.setNotificationDelivery($0) }
+                ),
+                values: SessionNotificationDelivery.allCases,
+                label: languageModel.text.notificationDelivery
             )
 
-            Toggle(
-                languageModel.text[.enableEndReminders],
-                isOn: Binding(
-                    get: { sessionModel.configuration.endRemindersEnabled },
-                    set: { sessionModel.setEndRemindersEnabled($0) }
+            if sessionModel.configuration.notificationDelivery == .hud {
+                Toggle(
+                    languageModel.text[.showAutomaticStartHUD],
+                    isOn: boolBinding(\.showsAutomaticStartHUD)
                 )
-            )
-            .help(languageModel.text[.reminderHelp])
+
+                enumPicker(
+                    title: languageModel.text[.hudPosition],
+                    selection: Binding(
+                        get: { sessionModel.configuration.hudPosition },
+                        set: { position in
+                            updateConfiguration { $0.hudPosition = position }
+                        }
+                    ),
+                    values: SessionHUDPosition.allCases,
+                    label: languageModel.text.hudPosition
+                )
+
+                enumPicker(
+                    title: languageModel.text[.hudDuration],
+                    selection: Binding(
+                        get: { sessionModel.configuration.hudDuration },
+                        set: { duration in
+                            updateConfiguration { $0.hudDuration = duration }
+                        }
+                    ),
+                    values: SessionHUDDuration.allCases,
+                    label: languageModel.text.hudDuration
+                )
+            }
 
             if let reminderStatus = sessionModel.reminderStatus {
                 Text(reminderStatusText(reminderStatus))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+            } else if sessionModel.configuration.notificationDelivery
+                        == .notificationCenter {
+                Text(languageModel.text[.reminderHelp])
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Toggle(
+                languageModel.text[.recentOutcomeMarker],
+                isOn: boolBinding(\.showsRecentOutcomeMarker)
+            )
+
+            Toggle(
+                languageModel.text[.finalWarning],
+                isOn: boolBinding(\.showsFinalWarning)
+            )
+
+            HStack {
+                Text(languageModel.text[.soundMode])
+                Spacer()
+                Picker(
+                    languageModel.text[.soundMode],
+                    selection: Binding(
+                        get: { sessionModel.configuration.soundMode },
+                        set: { mode in
+                            updateConfiguration { $0.soundMode = mode }
+                        }
+                    )
+                ) {
+                    ForEach(SessionSoundMode.allCases, id: \.self) { mode in
+                        Text(languageModel.text.soundMode(mode)).tag(mode)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 120)
+            }
+
+            if sessionModel.configuration.soundMode != .off {
+                HStack(spacing: 8) {
+                    Text(languageModel.text[.soundVolume])
+                    Slider(
+                        value: Binding(
+                            get: { sessionModel.configuration.soundVolume },
+                            set: { volume in
+                                updateConfiguration { $0.soundVolume = volume }
+                            }
+                        ),
+                        in: SessionSettingRange.soundVolume
+                    )
+                    Text(
+                        "\(Int((sessionModel.configuration.soundVolume * 100).rounded()))%"
+                    )
+                    .monospacedDigit()
+                    .frame(width: 38, alignment: .trailing)
+                }
+
+                if sessionModel.configuration.soundMode == .meiniuSignature {
+                    HStack {
+                        Spacer()
+                        Button(languageModel.text[.previewSound]) {
+                            sessionModel.previewSound()
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
             }
 
             HStack {
@@ -160,8 +332,6 @@ struct SessionSettingsTabsView: View {
                     )
                     .lineLimit(2)
             }
-
-            Spacer(minLength: 0)
         }
         .toggleStyle(.checkbox)
     }
@@ -190,6 +360,38 @@ struct SessionSettingsTabsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Text(
+                languageModel.text.sessionExplanation(
+                    state: sessionModel.update.state,
+                    startMode: sessionModel.update.startMode
+                )
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if let streak = sessionModel.activityStreak {
+                Text(
+                    languageModel.text.activityStreak(
+                        streak.duration(at: activityModel.observation.observedAt)
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            Text(languageModel.text.dailySummary(sessionModel.dailySummary))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let recentOutcome = sessionModel.recentOutcome {
+                Text(languageModel.text.recentOutcomeDetail(recentOutcome))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if let signal = activityModel.observation.systemSignal {
                 Text(languageModel.text.lifecycle(signal))
                     .font(.caption)
@@ -199,7 +401,24 @@ struct SessionSettingsTabsView: View {
 
             panelNote(languageModel.text[.activityPrivacyNote])
 
-            Spacer(minLength: 0)
+            Divider()
+
+            Toggle(
+                languageModel.text[.passiveMediaAssistance],
+                isOn: boolBinding(\.passiveMediaAssistanceEnabled)
+            )
+            .toggleStyle(.checkbox)
+
+            if sessionModel.passiveEngagementIsSupportingSession {
+                Label(
+                    languageModel.text[.passiveMediaSupporting],
+                    systemImage: "play.display"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            panelNote(languageModel.text[.passiveMediaAssistanceNote])
         }
     }
 
@@ -249,25 +468,14 @@ struct SessionSettingsTabsView: View {
         step: TimeInterval,
         onChange: @escaping (TimeInterval) -> Void
     ) -> some View {
-        Stepper(
-            value: Binding(
-                get: { value },
-                set: onChange
-            ),
-            in: range,
-            step: step
-        ) {
-            HStack(spacing: 10) {
-                Text(title)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text(languageModel.text.duration(value))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-        }
-        .accessibilityLabel(title)
-        .accessibilityValue(languageModel.text.duration(value))
+        DurationSettingRow(
+            title: title,
+            value: value,
+            range: range,
+            step: step,
+            text: languageModel.text,
+            onChange: onChange
+        )
     }
 
     private func boolBinding(
@@ -281,6 +489,27 @@ struct SessionSettingsTabsView: View {
         )
     }
 
+    private func enumPicker<Value: Hashable>(
+        title: String,
+        selection: Binding<Value>,
+        values: [Value],
+        label: @escaping (Value) -> String
+    ) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Picker(title, selection: selection) {
+                ForEach(values, id: \.self) { value in
+                    Text(label(value)).tag(value)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(width: 120)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
     private func updateConfiguration(
         _ mutation: (inout SessionConfiguration) -> Void
     ) {
@@ -289,6 +518,201 @@ struct SessionSettingsTabsView: View {
         sessionModel.updateSettings(configuration)
     }
 
+}
+
+private struct MenuBarTabButtonStyle: ButtonStyle {
+    let isSelected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+            .padding(.vertical, 6)
+            .background(
+                (isSelected ? Color.primary.opacity(0.20) : Color.clear)
+                    .opacity(configuration.isPressed ? 0.72 : 1),
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .contentShape(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+    }
+}
+
+private struct HoverHelpIcon: View {
+    let label: String
+    let message: String
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Image(systemName: "questionmark.circle")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .popover(
+                isPresented: $isHovered,
+                attachmentAnchor: .rect(.bounds),
+                arrowEdge: .top
+            ) {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                    .frame(width: 260, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityValue(message)
+    }
+}
+
+private struct DurationSettingRow: View {
+    let title: String
+    let value: TimeInterval
+    let range: ClosedRange<TimeInterval>
+    let step: TimeInterval
+    let text: AppLocalization
+    let onChange: (TimeInterval) -> Void
+
+    @State private var editor: DurationSettingEditor
+    @FocusState private var isFocused: Bool
+
+    init(
+        title: String,
+        value: TimeInterval,
+        range: ClosedRange<TimeInterval>,
+        step: TimeInterval,
+        text: AppLocalization,
+        onChange: @escaping (TimeInterval) -> Void
+    ) {
+        self.title = title
+        self.value = value
+        self.range = range
+        self.step = step
+        self.text = text
+        self.onChange = onChange
+        _editor = State(
+            initialValue: DurationSettingEditor(
+                value: value,
+                range: range
+            )
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                TextField(
+                    "",
+                    text: Binding(
+                        get: { editor.draft },
+                        set: { editor.updateDraft($0) }
+                    )
+                )
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 74)
+                .focused($isFocused)
+                .onSubmit {
+                    commit()
+                }
+                .onExitCommand {
+                    revert()
+                }
+                .onKeyPress(.escape) {
+                    revert()
+                    return .handled
+                }
+                .onKeyPress(
+                    keys: [.upArrow, .downArrow],
+                    phases: [.down, .repeat]
+                ) { keyPress in
+                    applyKeyboardStep(
+                        direction: keyPress.key == .upArrow ? 1 : -1
+                    )
+                    return .handled
+                }
+
+                Text(text.durationUnit(editor.displayedUnit))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 42, alignment: .leading)
+
+                Stepper(
+                    "",
+                    value: Binding(
+                        get: { value },
+                        set: { newValue in
+                            editor.revert()
+                            isFocused = false
+                            editor.syncCommittedValue(newValue)
+                            onChange(newValue)
+                        }
+                    ),
+                    in: range,
+                    step: step
+                )
+                .labelsHidden()
+                .fixedSize()
+            }
+
+            if let error = editor.validationError {
+                Text(text.durationInputError(error, range: range))
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+        .accessibilityValue(text.duration(value))
+        .onAppear {
+            editor.syncCommittedValue(value)
+        }
+        .onChange(of: value) { _, newValue in
+            guard !isFocused else { return }
+            editor.syncCommittedValue(newValue)
+        }
+        .onChange(of: isFocused) { _, focused in
+            if focused {
+                editor.beginEditing()
+            } else {
+                commit()
+            }
+        }
+    }
+
+    private func commit() {
+        guard editor.isEditing else { return }
+
+        switch editor.commit() {
+        case .committed(let newValue):
+            onChange(newValue)
+        case .rejected:
+            break
+        }
+    }
+
+    private func revert() {
+        editor.revert()
+        isFocused = false
+    }
+
+    private func applyKeyboardStep(direction: TimeInterval) {
+        let nextValue = min(
+            max(editor.value + direction * step, range.lowerBound),
+            range.upperBound
+        )
+        editor.revert()
+        isFocused = false
+        editor.syncCommittedValue(nextValue)
+        onChange(nextValue)
+    }
 }
 
 struct SessionSettingsView: View {

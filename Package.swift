@@ -15,11 +15,18 @@ let package = Package(
         .target(name: "MeiniuTodoCore"),
         .executableTarget(
             name: "MeiniuTodo",
-            dependencies: ["MeiniuTodoCore"]
+            dependencies: ["MeiniuTodoCore"],
+            resources: [
+                .copy("Resources/ThinkingOrbsDemo")
+            ]
         ),
         .testTarget(
             name: "MeiniuTodoCoreTests",
             dependencies: ["MeiniuTodoCore"]
+        ),
+        .testTarget(
+            name: "MeiniuTodoTests",
+            dependencies: ["MeiniuTodo"]
         )
     ]
 )

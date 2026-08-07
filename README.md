@@ -1,106 +1,82 @@
 # MeiniuTodo
 
-MeiniuTodo is a privacy-first native macOS menu bar app for lightweight focus
-Sessions. It observes whether the user is actively using the Mac, waits for a
-configurable Activation Window, and starts a Session without recording input
-content.
+MeiniuTodo is a quiet, native macOS menu bar companion for people who spend
+long stretches using a computer.
 
-Current release: **0.2 Demo** (build 2)
+It notices sustained activity, starts a Session automatically, and leaves a
+calm factual signal when that Session ends. It does not tell you what you
+should do next.
+
+Current development release: **0.5.0 (build 5)**. The project currently
+builds from source; a notarized public distribution is not available yet.
 
 ## What it does
 
-- Detects keyboard, modifier-key, mouse, drag, and scroll Activity using only
-  elapsed time since the last qualifying input.
-- Starts Sessions manually or automatically after the Activation Window.
-- Shows a compact countdown in the menu bar while a Session is Running. The
-  visible label is only the remaining time, such as `39:59`.
-- Shows a default-on start/cancel HUD near the bottom-center of the active
-  display, above the Dock, using Liquid Glass on macOS 26 and a system-material
-  fallback on macOS 14+.
-- Applies Away Grace when input stops, the user session becomes inactive, or
-  the display/system sleeps. Returning before the deadline preserves the
-  original Session deadline.
-- Persists Session settings, language, launch-at-login preference, and the HUD
-  preference locally.
-- Provides English and Simplified Chinese UI.
-- Delivers optional local end reminders only after the user enables them.
-- Restores a still-valid interrupted Session once after an unexpected process
-  termination.
+- Starts a Session after a configurable period of continuous activity.
+- Uses a 40-minute Session by default.
+- Allows a short absence without immediately ending the Session.
+- Ends a Session when the Away Grace Period expires or the Session completes.
+- Shows the remaining time in the menu bar.
+- Provides a brief HUD or a macOS Notification Center reminder at the end.
+- Offers an optional Meiniu signature sound for completed Sessions.
+- Lets you type timing values directly while keeping the stepper controls.
+- Keeps a small recent-outcome marker and a lightweight daily summary.
+- Includes English and Simplified Chinese localization.
+- Supports keyboard navigation, VoiceOver, Reduce Motion, and Reduce
+  Transparency.
 
-## Session behavior
+## Default behavior
 
-The app uses four visible states:
-
-| State | Meaning |
+| Setting | Default |
 | --- | --- |
-| Waiting | No qualifying Session is currently being prepared. |
-| Qualifying | Activity has continued inside the Activation Window. |
-| Running | A Session countdown is active. |
-| Away Grace | The user is temporarily away while the Session deadline continues. |
+| Session duration | 40 minutes |
+| Activation Window | 1 minute |
+| Away Grace Period | 1 minute |
+| Automatic start | On |
+| Menu bar countdown | On |
+| Automatic-start HUD | Off |
+| End delivery | HUD |
+| Sound | Quiet in the default HUD mode |
+| Launch at login | Off |
 
-Default values are:
+The app keeps the Session countdown running during Away Grace. Returning before
+the grace period ends preserves the original Session deadline. Completed and
+away outcomes remain distinct, and away feedback is quiet by default.
 
-- Session duration: 40 minutes
-- Activation Window: 1 minute
-- Away Grace Period: 1 minute
-- Automatic start: enabled
-- Menu bar countdown: enabled
-- Session HUD: enabled
-- End reminders: disabled
-- Launch at login: disabled
+## Feedback choices
 
-Completion and manual cancellation suppress automatic re-start until a genuine
-Activity break occurs. Manual Start always remains available. There is no
-pause/resume state.
+MeiniuTodo keeps the end of a Session noticeable without making it urgent.
 
-## Menu bar interaction
+- **HUD** shows a short, non-interactive visual signal and does not send an end
+  notification.
+- **Notification Center** sends a local notification and does not show the end
+  HUD. Permission is requested only when this mode is enabled.
+- **Meiniu Signature** plays a short original sound for completed Sessions.
+- **System Default** uses the normal macOS notification sound when a completed
+  Notification Center reminder is delivered.
+- Away-ended and cancelled Sessions are silent by default.
 
-- Left-click the menu bar icon to open the popover.
-- Right-click the icon to open the native context menu with About and Quit.
-- The popover contains Timing, Settings, and Activity tabs.
-- The Activity tab explains that only elapsed input time is checked; input
-  content is never recorded.
-- Disable “Show remaining time in menu bar” to show only the Session state icon
-  while keeping full state labels inside the popover and context menu.
+## Privacy
 
-## HUD
+MeiniuTodo only needs to know whether the Mac has been used recently. It does
+not record:
 
-The Session HUD is a brief, non-interactive notification surface:
+- what you type;
+- where you point or click;
+- which app is in front;
+- what is shown on screen;
+- an account, history database, or online activity profile.
 
-- Started: green timer symbol and localized start copy.
-- Cancelled: orange cancellation symbol and localized cancellation copy.
-- Position: horizontally centered near the bottom of the active display, with a
-  safe distance above the Dock.
-- Behavior: does not activate the app, take focus, intercept input, or move an
-  open popover; it dismisses automatically after a short interval.
-- Accessibility: reduced motion uses fade-only transitions; reduced
-  transparency uses an opaque system background.
+Settings and the minimum information needed to recover an interrupted Session
+stay on the Mac. The app has no account, sync service, analytics, or network
+dependency.
 
-The detailed manual protocol is in
-[`docs/validation/session-hud.md`](docs/validation/session-hud.md).
+## Requirements
 
-## Privacy and platform posture
+- macOS 14 or later
+- Xcode and the Apple Swift toolchain
 
-MeiniuTodo:
-
-- Uses `CGEventSource` elapsed-time queries instead of an event tap.
-- Does not read key values, pointer coordinates, foreground applications, or
-  screen contents.
-- Does not request Accessibility permission for Activity detection.
-- Stores settings and the minimum active-session recovery snapshot locally.
-- Makes no network requests and includes no analytics, account, sync, or cloud
-  service.
-- Uses only Apple frameworks and runs as an accessory app without a Dock icon.
-- Targets macOS 14 or later and uses App Sandbox.
-
-## Development
-
-Requirements:
-
-- macOS 14+
-- Apple Swift/Xcode toolchain
-
-Run the test suite and build the signed local app bundle:
+## Build from source
 
 ```sh
 swift test
@@ -108,18 +84,18 @@ swift test
 open .build/MeiniuTodo.app
 ```
 
-The current validation result is **55 tests passed, 0 failures**. The project
-status, issue order, and architecture notes are in
-[`docs/project-status.md`](docs/project-status.md). Issue definitions are kept
-as local Markdown files under
-[`.scratch/menu-bar-session-mvp/issues/`](.scratch/menu-bar-session-mvp/issues/).
+The current build has 107 automated tests passing. Local builds are ad-hoc
+signed for development and are not notarized for public distribution.
 
-## Repository structure
+## Learn more
 
-- `Sources/MeiniuTodoCore/`: deterministic Activity, Session, settings,
-  recovery, reminder, localization, and HUD behavior.
-- `Sources/MeiniuTodo/`: AppKit menu bar integration, SwiftUI popover/settings,
-  and the non-activating HUD panel.
-- `Tests/MeiniuTodoCoreTests/`: behavior-level XCTest coverage.
-- `docs/validation/`: real-device validation protocols.
-- `.scratch/`: local PRD, issue, and implementation tracking files.
+- [Project status](docs/project-status.md)
+- [Product roadmap](.scratch/menu-bar-session-mvp/roadmap.md)
+- [Manual HUD and boundary validation](docs/validation/session-hud.md)
+- [Passive engagement experiment](docs/validation/passive-engagement.md)
+
+## Design references
+
+MeiniuTodo takes inspiration from the calm active-use visibility of Aware and
+the clear boundary feedback of TomatoBar. It remains a separate native app and
+does not reuse their source code or sound assets.

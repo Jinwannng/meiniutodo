@@ -53,14 +53,31 @@ public enum AppTextKey: Sendable {
     case activationWindow
     case awayGracePeriod
     case timingNote
+    case timingHelp
+    case quickPresets
     case autoStart
     case showRemainingTime
     case showSessionHUD
+    case notificationDelivery
+    case showAutomaticStartHUD
+    case hudPosition
+    case hudDuration
+    case recentOutcomeMarker
+    case finalWarning
+    case soundMode
+    case soundOff
+    case soundSystemDefault
+    case soundMeiniuSignature
+    case soundVolume
+    case previewSound
     case enableEndReminders
     case reminderHelp
     case language
     case launchAtLogin
     case activityPrivacyNote
+    case passiveMediaAssistance
+    case passiveMediaAssistanceNote
+    case passiveMediaSupporting
     case howItWorks
     case requestingNotificationPermission
     case notificationsDisabled
@@ -143,11 +160,157 @@ public struct AppLocalization: Equatable, Sendable {
         }
     }
 
+    public func sessionExplanation(
+        state: SessionState,
+        startMode: SessionStartMode?
+    ) -> String {
+        switch (language, state, startMode) {
+        case (.english, .running, .automatic):
+            return "Started automatically after the Activation Window."
+        case (.english, .running, _):
+            return "Started manually and counting down."
+        case (.english, .awayGrace, _):
+            return "Input paused; the original Session deadline still applies."
+        case (.english, .qualifying, _):
+            return "Activity is being confirmed before automatic start."
+        case (.english, .waiting, _):
+            return "No Session is running."
+        case (.simplifiedChinese, .running, .automatic):
+            return "达到启动确认时长后自动开始。"
+        case (.simplifiedChinese, .running, _):
+            return "手动开始，正在按原定截止时间倒计时。"
+        case (.simplifiedChinese, .awayGrace, _):
+            return "输入已暂停，原专注截止时间仍然有效。"
+        case (.simplifiedChinese, .qualifying, _):
+            return "正在确认持续活动，尚未自动开始。"
+        case (.simplifiedChinese, .waiting, _):
+            return "当前没有进行中的专注。"
+        }
+    }
+
+    public func activityStreak(_ duration: TimeInterval) -> String {
+        switch language {
+        case .english:
+            return "Current Activity: \(self.duration(duration))"
+        case .simplifiedChinese:
+            return "当前连续活动：\(self.duration(duration))"
+        }
+    }
+
+    public func extendSession(minutes: Int) -> String {
+        switch language {
+        case .english: return "+\(minutes) min"
+        case .simplifiedChinese: return "延长 \(minutes) 分钟"
+        }
+    }
+
+    public func hudPosition(_ position: SessionHUDPosition) -> String {
+        switch (language, position) {
+        case (.english, .bottom): return "Bottom"
+        case (.english, .top): return "Top"
+        case (.simplifiedChinese, .bottom): return "底部"
+        case (.simplifiedChinese, .top): return "顶部"
+        }
+    }
+
+    public func hudDuration(_ duration: SessionHUDDuration) -> String {
+        switch (language, duration) {
+        case (.english, .short): return "Short"
+        case (.english, .standard): return "Standard"
+        case (.english, .long): return "Long"
+        case (.simplifiedChinese, .short): return "短"
+        case (.simplifiedChinese, .standard): return "标准"
+        case (.simplifiedChinese, .long): return "长"
+        }
+    }
+
+    public func notificationDelivery(
+        _ delivery: SessionNotificationDelivery
+    ) -> String {
+        switch (language, delivery) {
+        case (.english, .hud): return "HUD"
+        case (.english, .notificationCenter): return "Notification Center"
+        case (.simplifiedChinese, .hud): return "HUD"
+        case (.simplifiedChinese, .notificationCenter): return "通知中心"
+        }
+    }
+
+    public func dailySummary(_ summary: DailySessionSummary) -> String {
+        switch language {
+        case .english:
+            return "Today: \(summary.completedCount) completed "
+                + "(\(duration(summary.completedDuration))), "
+                + "\(summary.awayCount) away, "
+                + "\(summary.cancelledCount) cancelled"
+        case .simplifiedChinese:
+            return "今日：完成 \(summary.completedCount) 次"
+                + "（\(duration(summary.completedDuration))），"
+                + "离开 \(summary.awayCount) 次，"
+                + "取消 \(summary.cancelledCount) 次"
+        }
+    }
+
+    public func recentOutcomeDetail(_ outcome: RecentSessionOutcome) -> String {
+        let recovered: String
+        switch (language, outcome.deliveryContext) {
+        case (.english, .live): recovered = ""
+        case (.english, .recovered): recovered = " · recovered after relaunch"
+        case (.simplifiedChinese, .live): recovered = ""
+        case (.simplifiedChinese, .recovered): recovered = " · 重启后恢复确认"
+        }
+        switch language {
+        case .english:
+            return "Last: \(sessionOutcome(outcome.outcome)), "
+                + "\(duration(outcome.actualDuration))\(recovered)"
+        case .simplifiedChinese:
+            return "上次：\(sessionOutcome(outcome.outcome))，"
+                + "\(duration(outcome.actualDuration))\(recovered)"
+        }
+    }
+
     public func menuBarCountdown(remaining: String) -> String {
         remaining
     }
 
-    public func sessionHUD(_ kind: SessionHUDKind) -> LocalizedSessionHUD {
+    public func recentOutcome(
+        _ stateTitle: String,
+        outcome: SessionOutcome
+    ) -> String {
+        switch (language, outcome) {
+        case (.english, .completed):
+            return "\(stateTitle) · Last completed"
+        case (.english, .away):
+            return "\(stateTitle) · Last ended away"
+        case (.english, .cancelled):
+            return stateTitle
+        case (.simplifiedChinese, .completed):
+            return "\(stateTitle) · 上次已完成"
+        case (.simplifiedChinese, .away):
+            return "\(stateTitle) · 上次因离开结束"
+        case (.simplifiedChinese, .cancelled):
+            return stateTitle
+        }
+    }
+
+    public func soundMode(_ mode: SessionSoundMode) -> String {
+        switch (language, mode) {
+        case (.english, .off): return self[.soundOff]
+        case (.english, .systemDefault): return self[.soundSystemDefault]
+        case (.english, .meiniuSignature): return self[.soundMeiniuSignature]
+        case (.simplifiedChinese, .off): return self[.soundOff]
+        case (.simplifiedChinese, .systemDefault): return self[.soundSystemDefault]
+        case (.simplifiedChinese, .meiniuSignature):
+            return self[.soundMeiniuSignature]
+        }
+    }
+
+    public func sessionHUD(
+        _ kind: SessionHUDKind,
+        actualDuration: TimeInterval? = nil,
+        continuity: SessionContinuity? = nil,
+        copySeed: UUID? = nil
+    ) -> LocalizedSessionHUD {
+        let alternateCopy = copySeed.map(Self.usesAlternateCopy) ?? false
         switch (language, kind) {
         case (.english, .started):
             return LocalizedSessionHUD(
@@ -159,6 +322,32 @@ public struct AppLocalization: Equatable, Sendable {
                 title: "Session Cancelled",
                 detail: "Ready when you want to begin again."
             )
+        case (.english, .completed):
+            return LocalizedSessionHUD(
+                title: "Session Completed",
+                detail: englishEndDetail(
+                    actualDuration,
+                    fallback: "This Session has ended.",
+                    alternate: alternateCopy
+                )
+            )
+        case (.english, .away):
+            return LocalizedSessionHUD(
+                title: "Session Ended While Away",
+                detail: englishEndDetail(
+                    actualDuration,
+                    fallback: "This Session ended while you were away.",
+                    alternate: alternateCopy
+                )
+            )
+        case (.english, .returnedAfterAway):
+            return LocalizedSessionHUD(
+                title: "Welcome Back",
+                detail: englishEndDetail(
+                    actualDuration,
+                    fallback: "The last Session ended while you were away."
+                )
+            )
         case (.simplifiedChinese, .started):
             return LocalizedSessionHUD(
                 title: "专注已开始",
@@ -168,6 +357,32 @@ public struct AppLocalization: Equatable, Sendable {
             return LocalizedSessionHUD(
                 title: "专注已取消",
                 detail: "准备好后可以再次开始。"
+            )
+        case (.simplifiedChinese, .completed):
+            return LocalizedSessionHUD(
+                title: "本次专注已完成",
+                detail: chineseEndDetail(
+                    actualDuration,
+                    fallback: "本次专注已经结束。",
+                    alternate: alternateCopy
+                )
+            )
+        case (.simplifiedChinese, .away):
+            return LocalizedSessionHUD(
+                title: "本次专注因离开结束",
+                detail: chineseEndDetail(
+                    actualDuration,
+                    fallback: "本次专注因离开结束。",
+                    alternate: alternateCopy
+                )
+            )
+        case (.simplifiedChinese, .returnedAfterAway):
+            return LocalizedSessionHUD(
+                title: "你已回来",
+                detail: chineseEndDetail(
+                    actualDuration,
+                    fallback: "上一段专注因离开结束。"
+                )
             )
         }
     }
@@ -237,28 +452,72 @@ public struct AppLocalization: Equatable, Sendable {
         }
     }
 
-    public func reminder(_ reminder: SessionEndReminder) -> LocalizedReminder {
+    public func reminder(
+        _ reminder: SessionEndReminder,
+        actualDuration: TimeInterval? = nil
+    ) -> LocalizedReminder {
         switch (language, reminder) {
         case (.english, .completed):
             return LocalizedReminder(
                 title: "Session completed",
-                body: "Your Session has ended."
+                body: englishReminderBody(
+                    actualDuration,
+                    fallback: "Your Session has ended."
+                )
             )
         case (.english, .away):
             return LocalizedReminder(
                 title: "Session ended because you were away",
-                body: "The Away Grace Period elapsed before you returned."
+                body: englishAwayReminderBody(
+                    actualDuration,
+                    fallback: "The Away Grace Period elapsed before you returned."
+                )
             )
         case (.simplifiedChinese, .completed):
             return LocalizedReminder(
                 title: "专注已完成",
-                body: "本次专注已经结束。"
+                body: chineseEndDetail(
+                    actualDuration,
+                    fallback: "本次专注已经结束。"
+                )
             )
         case (.simplifiedChinese, .away):
             return LocalizedReminder(
                 title: "专注因离开而结束",
-                body: "你未在离开宽限期内返回。"
+                body: chineseAwayReminderBody(
+                    actualDuration,
+                    fallback: "你未在离开宽限期内返回。"
+                )
             )
+        }
+    }
+
+    public func durationUnit(_ unit: DurationInputUnit) -> String {
+        switch (language, unit) {
+        case (.english, .minutes): return "min"
+        case (.english, .seconds): return "sec"
+        case (.simplifiedChinese, .minutes): return "分钟"
+        case (.simplifiedChinese, .seconds): return "秒"
+        }
+    }
+
+    public func durationInputError(
+        _ error: DurationInputError,
+        range: ClosedRange<TimeInterval>
+    ) -> String {
+        switch (language, error) {
+        case (.english, .empty):
+            return "Enter a duration."
+        case (.english, .malformed):
+            return "Use a number or 45m, 30s, or 1m30s."
+        case (.english, .outOfRange):
+            return "Use a value from \(duration(range.lowerBound)) to \(duration(range.upperBound))."
+        case (.simplifiedChinese, .empty):
+            return "请输入时长。"
+        case (.simplifiedChinese, .malformed):
+            return "请输入数字，或使用 45m、30s、1m30s。"
+        case (.simplifiedChinese, .outOfRange):
+            return "请输入 \(duration(range.lowerBound)) 至 \(duration(range.upperBound)) 之间的值。"
         }
     }
 
@@ -274,9 +533,23 @@ public struct AppLocalization: Equatable, Sendable {
         case .timingNote:
             return "Activity for the Activation Window starts a Session. "
                 + "Return within Away Grace to keep it; otherwise it ends as Away."
+        case .timingHelp: return "Timing information"
+        case .quickPresets: return "Quick presets"
         case .autoStart: return "Start Sessions automatically"
         case .showRemainingTime: return "Show remaining time in menu bar"
         case .showSessionHUD: return "Show Session HUD"
+        case .notificationDelivery: return "Notifications"
+        case .showAutomaticStartHUD: return "Show automatic start HUD"
+        case .hudPosition: return "HUD position"
+        case .hudDuration: return "HUD duration"
+        case .recentOutcomeMarker: return "Show recent outcome marker"
+        case .finalWarning: return "Tint the final two minutes"
+        case .soundMode: return "End sound"
+        case .soundOff: return "Off"
+        case .soundSystemDefault: return "System default"
+        case .soundMeiniuSignature: return "Meiniu signature"
+        case .soundVolume: return "Sound volume"
+        case .previewSound: return "Preview"
         case .enableEndReminders: return "Enable end reminders"
         case .reminderHelp:
             return "Notification permission is requested only after reminders are enabled."
@@ -285,6 +558,13 @@ public struct AppLocalization: Equatable, Sendable {
         case .activityPrivacyNote:
             return "Activity means recent keyboard, mouse, or scroll input. "
                 + "Only elapsed time is checked; input content is never recorded."
+        case .passiveMediaAssistance:
+            return "Experimental passive-media assistance"
+        case .passiveMediaAssistanceNote:
+            return "During a Session only, aggregate display-sleep prevention "
+                + "may support continuity. It never starts a Session or reads app identity."
+        case .passiveMediaSupporting:
+            return "Passive media is supporting this Session"
         case .howItWorks: return "How MeiniuTodo works"
         case .requestingNotificationPermission:
             return "Requesting notification permission…"
@@ -317,9 +597,23 @@ public struct AppLocalization: Equatable, Sendable {
         case .timingNote:
             return "持续活动达到启动确认时长后会开始专注。"
                 + "在离开宽限期内返回可继续本次专注，否则将因离开而结束。"
+        case .timingHelp: return "计时说明"
+        case .quickPresets: return "快捷时长"
         case .autoStart: return "自动开始专注"
         case .showRemainingTime: return "在菜单栏显示剩余时间"
         case .showSessionHUD: return "显示专注 HUD"
+        case .notificationDelivery: return "通知方式"
+        case .showAutomaticStartHUD: return "显示自动开始 HUD"
+        case .hudPosition: return "HUD 位置"
+        case .hudDuration: return "HUD 展示时长"
+        case .recentOutcomeMarker: return "显示最近结果标记"
+        case .finalWarning: return "最后两分钟使用提示色"
+        case .soundMode: return "结束声音"
+        case .soundOff: return "关闭"
+        case .soundSystemDefault: return "系统默认"
+        case .soundMeiniuSignature: return "Meiniu 声音"
+        case .soundVolume: return "声音音量"
+        case .previewSound: return "试听"
         case .enableEndReminders: return "启用结束提醒"
         case .reminderHelp: return "仅在启用提醒后请求系统通知权限。"
         case .language: return "语言"
@@ -327,6 +621,11 @@ public struct AppLocalization: Equatable, Sendable {
         case .activityPrivacyNote:
             return "活动指最近的键盘、鼠标或滚动输入。"
                 + "应用只检查经过时间，绝不会记录输入内容。"
+        case .passiveMediaAssistance: return "实验性被动媒体辅助"
+        case .passiveMediaAssistanceNote:
+            return "仅在专注进行中，系统级“阻止显示器休眠”状态可辅助连续性判断；"
+                + "它不会启动专注，也不会读取 App 身份。"
+        case .passiveMediaSupporting: return "被动媒体正在辅助本次专注"
         case .howItWorks: return "MeiniuTodo 的工作方式"
         case .requestingNotificationPermission: return "正在请求通知权限…"
         case .notificationsDisabled: return "通知已在系统设置中关闭。"
@@ -350,5 +649,92 @@ public struct AppLocalization: Equatable, Sendable {
     private func chineseAge(_ age: TimeInterval) -> String {
         if age < 1 { return "不到 1 秒" }
         return "\(Int(age.rounded())) 秒"
+    }
+
+    private func englishEndDetail(
+        _ actualDuration: TimeInterval?,
+        fallback: String,
+        alternate: Bool = false
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        if alternate {
+            return "Session duration: \(englishDurationPhrase(actualDuration))."
+        }
+        return "This Session lasted \(englishDurationPhrase(actualDuration))."
+    }
+
+    private func chineseEndDetail(
+        _ actualDuration: TimeInterval?,
+        fallback: String,
+        alternate: Bool = false
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        if alternate {
+            return "本次专注持续 \(chineseDurationPhrase(actualDuration))。"
+        }
+        return "本次专注共 \(chineseDurationPhrase(actualDuration))。"
+    }
+
+    private static func usesAlternateCopy(_ id: UUID) -> Bool {
+        guard let firstByte = id.uuidString.utf8.first else { return false }
+        return firstByte % 2 == 1
+    }
+
+    private func englishReminderBody(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "Your Session lasted \(englishDurationPhrase(actualDuration))."
+    }
+
+    private func englishAwayReminderBody(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "Your Session ended while you were away after \(englishDurationPhrase(actualDuration))."
+    }
+
+    private func chineseAwayReminderBody(
+        _ actualDuration: TimeInterval?,
+        fallback: String
+    ) -> String {
+        guard let actualDuration else { return fallback }
+        return "本次专注因离开结束，共 \(chineseDurationPhrase(actualDuration))。"
+    }
+
+    private func englishDurationPhrase(_ seconds: TimeInterval) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let minutes = totalSeconds / 60
+        let remainingSeconds = totalSeconds % 60
+
+        if remainingSeconds == 0 {
+            return minutes == 1 ? "1 minute" : "\(minutes) minutes"
+        }
+        if minutes == 0 {
+            return totalSeconds == 1
+                ? "1 second"
+                : "\(totalSeconds) seconds"
+        }
+        let minutePart = minutes == 1 ? "1 minute" : "\(minutes) minutes"
+        let secondPart = remainingSeconds == 1
+            ? "1 second"
+            : "\(remainingSeconds) seconds"
+        return "\(minutePart) \(secondPart)"
+    }
+
+    private func chineseDurationPhrase(_ seconds: TimeInterval) -> String {
+        let totalSeconds = max(0, Int(seconds.rounded()))
+        let minutes = totalSeconds / 60
+        let remainingSeconds = totalSeconds % 60
+
+        if remainingSeconds == 0 {
+            return "\(minutes) 分钟"
+        }
+        if minutes == 0 {
+            return "\(totalSeconds) 秒"
+        }
+        return "\(minutes) 分钟 \(remainingSeconds) 秒"
     }
 }
