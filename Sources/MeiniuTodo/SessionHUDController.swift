@@ -23,6 +23,7 @@ private struct SessionHUDView: View {
         cornerRadius: 15,
         style: .continuous
     )
+    private let orbSize: CGFloat = 64
 
     var body: some View {
         surface
@@ -33,7 +34,7 @@ private struct SessionHUDView: View {
                 y: 3
             )
             .padding(8)
-            .frame(width: 280, height: 72)
+            .frame(width: 360, height: 96)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(localized.title)
             .accessibilityValue(localized.detail)
@@ -41,7 +42,7 @@ private struct SessionHUDView: View {
 
     private var chrome: some View {
         content
-            .frame(width: 264, height: 56)
+            .frame(width: 344, height: 80)
     }
 
     @ViewBuilder
@@ -84,7 +85,7 @@ private struct SessionHUDView: View {
     }
 
     private var content: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 14) {
             statusIcon
 
             Text(localized.title)
@@ -108,37 +109,29 @@ private struct SessionHUDView: View {
 
     @ViewBuilder
     private var statusIcon: some View {
-        switch presentation.kind {
-        case .started:
-            thinkingOrb(.working)
-        case .completed:
-            thinkingOrb(.breathing)
-        case .away:
-            thinkingOrb(.listening)
-        case .returnedAfterAway:
-            thinkingOrb(.connecting)
-        case .cancelled:
-            ZStack(alignment: .bottomTrailing) {
-                thinkingOrb(.solving)
+        ZStack(alignment: .bottomTrailing) {
+            thinkingOrb
 
+            if presentation.kind == .cancelled {
                 Image(systemName: "xmark")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(
                         Color(nsColor: .systemRed).opacity(0.78)
                     )
-                    .offset(x: 5, y: 5)
+                    .offset(x: 6, y: 6)
             }
-            .frame(width: 28, height: 28)
         }
+        .frame(width: orbSize, height: orbSize)
     }
 
-    private func thinkingOrb(_ state: ThinkingOrbWebState) -> some View {
+    private var thinkingOrb: some View {
         ThinkingOrbWebView(
-            state: state,
-            size: 20,
+            state: .working,
+            size: 64,
+            speed: 0.95,
             theme: colorScheme == .dark ? .dark : .light
         )
-            .frame(width: 28, height: 28)
+            .frame(width: orbSize, height: orbSize)
             .accessibilityHidden(true)
     }
 
@@ -177,7 +170,7 @@ private struct SessionHUDView: View {
 
 @MainActor
 final class SessionHUDController {
-    private static let hudSize = NSSize(width: 280, height: 72)
+    private static let hudSize = NSSize(width: 360, height: 96)
 
     private let sessionModel: SessionModel
     private let languageModel: AppLanguageModel

@@ -19,7 +19,7 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertTrue(configuration.showsFinalWarning)
         XCTAssertFalse(configuration.passiveMediaAssistanceEnabled)
         XCTAssertEqual(configuration.hudPosition, .bottom)
-        XCTAssertEqual(configuration.hudDuration, .standard)
+        XCTAssertEqual(configuration.hudDuration, .long)
         XCTAssertEqual(configuration.notificationDelivery, .hud)
     }
 

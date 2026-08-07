@@ -24,6 +24,7 @@ enum ThinkingOrbWebTheme: String {
 private struct ThinkingOrbWebConfiguration: Equatable {
     let state: ThinkingOrbWebState
     let size: Int
+    let speed: Double
     let theme: ThinkingOrbWebTheme
 }
 
@@ -32,6 +33,7 @@ struct ThinkingOrbWebView: NSViewRepresentable {
 
     let state: ThinkingOrbWebState
     let size: Int
+    let speed: Double
     let theme: ThinkingOrbWebTheme
 
     func makeNSView(context: Context) -> WKWebView {
@@ -79,6 +81,7 @@ struct ThinkingOrbWebView: NSViewRepresentable {
         ThinkingOrbWebConfiguration(
             state: state,
             size: size,
+            speed: speed,
             theme: theme
         )
     }
@@ -101,6 +104,10 @@ struct ThinkingOrbWebView: NSViewRepresentable {
                 value: configuration.state.rawValue
             ),
             URLQueryItem(name: "size", value: String(configuration.size)),
+            URLQueryItem(
+                name: "speed",
+                value: String(configuration.speed)
+            ),
             URLQueryItem(
                 name: "theme",
                 value: configuration.theme.rawValue
@@ -196,6 +203,7 @@ struct ThinkingOrbWebView: NSViewRepresentable {
             window.MeiniuThinkingOrbs?.update({
               state: '\(desiredConfiguration.state.rawValue)',
               size: \(desiredConfiguration.size),
+              speed: \(desiredConfiguration.speed),
               theme: '\(desiredConfiguration.theme.rawValue)'
             });
             """

@@ -76,7 +76,7 @@ public struct SessionConfiguration: Equatable, Sendable {
         showsFinalWarning: Bool = true,
         passiveMediaAssistanceEnabled: Bool = false,
         hudPosition: SessionHUDPosition = .bottom,
-        hudDuration: SessionHUDDuration = .standard,
+        hudDuration: SessionHUDDuration = .long,
         notificationDelivery: SessionNotificationDelivery = .hud
     ) {
         self.duration = duration

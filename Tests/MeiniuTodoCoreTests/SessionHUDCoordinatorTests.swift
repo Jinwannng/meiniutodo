@@ -4,6 +4,8 @@ import XCTest
 final class SessionHUDCoordinatorTests: XCTestCase {
     func testEnteringRunningPresentsStartedHUDOnce() {
         let now = Date(timeIntervalSince1970: 1_000)
+        var configuration = SessionConfiguration.default
+        configuration.hudDuration = .standard
         var coordinator = SessionHUDCoordinator(
             initialUpdate: update(state: .waiting),
             duration: 1.8
@@ -12,7 +14,8 @@ final class SessionHUDCoordinatorTests: XCTestCase {
         let presentation = coordinator.observe(
             update(state: .running, remaining: 2_400),
             enabled: true,
-            at: now
+            at: now,
+            configuration: configuration
         )
 
         XCTAssertEqual(presentation?.kind, .started)
@@ -21,7 +24,8 @@ final class SessionHUDCoordinatorTests: XCTestCase {
             coordinator.observe(
                 update(state: .running, remaining: 2_399),
                 enabled: true,
-                at: now.addingTimeInterval(1)
+                at: now.addingTimeInterval(1),
+                configuration: configuration
             )?.sequence,
             presentation?.sequence
         )
@@ -29,19 +33,23 @@ final class SessionHUDCoordinatorTests: XCTestCase {
 
     func testCancelledOutcomeReplacesStartedHUD() {
         let startedAt = Date(timeIntervalSince1970: 2_000)
+        var configuration = SessionConfiguration.default
+        configuration.hudDuration = .standard
         var coordinator = SessionHUDCoordinator(
             initialUpdate: update(state: .waiting)
         )
         let started = coordinator.observe(
             update(state: .running, remaining: 2_400),
             enabled: true,
-            at: startedAt
+            at: startedAt,
+            configuration: configuration
         )
 
         let cancelled = coordinator.observe(
             update(state: .waiting, outcome: .cancelled),
             enabled: true,
-            at: startedAt.addingTimeInterval(0.5)
+            at: startedAt.addingTimeInterval(0.5),
+            configuration: configuration
         )
 
         XCTAssertEqual(cancelled?.kind, .cancelled)
@@ -54,6 +62,8 @@ final class SessionHUDCoordinatorTests: XCTestCase {
 
     func testPresentationDismissesAtInjectedDeadline() {
         let now = Date(timeIntervalSince1970: 3_000)
+        var configuration = SessionConfiguration.default
+        configuration.hudDuration = .standard
         var coordinator = SessionHUDCoordinator(
             initialUpdate: update(state: .waiting),
             duration: 1.8
@@ -61,7 +71,8 @@ final class SessionHUDCoordinatorTests: XCTestCase {
         coordinator.observe(
             update(state: .running, remaining: 2_400),
             enabled: true,
-            at: now
+            at: now,
+            configuration: configuration
         )
 
         XCTAssertFalse(

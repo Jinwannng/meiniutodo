@@ -15,11 +15,11 @@ probe passes against the packaged resources, while the actual HUD still fails.
 
 ## Expected result
 
-- Starting a Session immediately shows the animated 20 px `working` orb in the
-  left side of the HUD for the full presentation duration.
-- Stopping a Session shows the animated `solving` orb with the cancellation
+- Starting a Session immediately shows the animated 64 px `working` orb in the
+  left side of the experimental HUD for 3 seconds.
+- Stopping a Session keeps the same `working` orb and shows the cancellation
   badge.
-- No empty 28 × 28 placeholder appears in either Light or Dark appearance.
+- No empty icon area or clipped orb appears in either Light or Dark appearance.
 
 ## Actual result
 
@@ -50,6 +50,12 @@ perceptible.
   resources and the final `.app` bundle: its canvas contained painted pixels,
   animated over time, and switched from `working` to `solving` without a page
   reload.
+- 2026-08-07: Started a new experiment using the exact
+  `<ThinkingOrb state="working" size={64} speed={0.95} />` configuration,
+  enlarged the HUD to contain the 64 px canvas, and changed the experiment's
+  default HUD duration to 3 seconds. The packaged App probe passes for the
+  64 px canvas and bridge update; direct real-HUD visual acceptance is still
+  pending.
 
 ## Next investigation
 
