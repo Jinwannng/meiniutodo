@@ -28,31 +28,14 @@ struct SessionSettingsTabsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 0) {
+            Picker("", selection: $selectedTab) {
                 ForEach(MenuBarPanelTab.allCases) { tab in
-                    Button {
-                        var transaction = Transaction()
-                        transaction.animation = nil
-                        transaction.disablesAnimations = true
-                        withTransaction(transaction) {
-                            selectedTab = tab
-                        }
-                    } label: {
-                        Text(tab.title(using: languageModel.text))
-                            .font(.body)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(MenuBarTabButtonStyle(isSelected: selectedTab == tab))
-                    .accessibilityAddTraits(
-                        selectedTab == tab ? .isSelected : []
-                    )
+                    Text(tab.title(using: languageModel.text)).tag(tab)
                 }
             }
-            .padding(3)
-            .background(
-                Color.primary.opacity(0.08),
-                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-            )
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityLabel(languageModel.text[.settings])
             .frame(maxWidth: .infinity)
 
             Group {
@@ -63,7 +46,7 @@ struct SessionSettingsTabsView: View {
                             maxWidth: .infinity,
                             alignment: .topLeading
                         )
-                        .padding(10)
+                        .padding(.vertical, 4)
 
                 case .settings:
                     ScrollView(.vertical, showsIndicators: false) {
@@ -72,36 +55,18 @@ struct SessionSettingsTabsView: View {
                                 maxWidth: .infinity,
                                 alignment: .topLeading
                             )
-                            .padding(10)
+                            .padding(.vertical, 4)
                     }
+                    .frame(height: MenuBarPanelLayout.scrollContentHeight)
 
                 case .activity:
-                    ScrollView(.vertical, showsIndicators: false) {
-                        activityStatus
-                            .frame(
-                                maxWidth: .infinity,
-                                alignment: .topLeading
-                            )
-                            .padding(10)
-                    }
+                    activityStatus
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .topLeading
+                        )
+                        .padding(.vertical, 4)
                 }
-            }
-            .frame(
-                height: MenuBarPanelLayout.contentHeight(
-                    for: selectedTab
-                ),
-                alignment: .topLeading
-            )
-            .background(
-                Color.primary.opacity(0.025),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(
-                        Color.primary.opacity(0.09),
-                        lineWidth: 0.8
-                    )
             }
         }
         .frame(maxWidth: .infinity)
@@ -109,14 +74,6 @@ struct SessionSettingsTabsView: View {
 
     private var timingSettings: some View {
         VStack(spacing: 10) {
-            HStack {
-                Spacer()
-                HoverHelpIcon(
-                    label: languageModel.text[.timingHelp],
-                    message: languageModel.text[.timingNote]
-                )
-            }
-
             durationRow(
                 title: languageModel.text[.sessionDuration],
                 value: sessionModel.configuration.duration,
@@ -127,24 +84,18 @@ struct SessionSettingsTabsView: View {
             }
 
             HStack(spacing: 6) {
-                Text(languageModel.text[.quickPresets])
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    Text(languageModel.text[.quickPresets])
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    HoverHelpIcon(
+                        label: languageModel.text[.timingHelp],
+                        message: languageModel.text[.timingNote]
+                    )
+                }
                 Spacer()
                 ForEach([20, 40, 60], id: \.self) { minutes in
-                    Button("\(minutes)m") {
-                        updateConfiguration {
-                            $0.duration = TimeInterval(minutes * 60)
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityLabel(
-                        "\(languageModel.text[.sessionDuration]) "
-                            + languageModel.text.duration(
-                                TimeInterval(minutes * 60)
-                            )
-                    )
+                    presetButton(minutes: minutes)
                 }
             }
 
@@ -168,8 +119,45 @@ struct SessionSettingsTabsView: View {
         }
     }
 
+    @ViewBuilder
+    private func presetButton(minutes: Int) -> some View {
+        let isSelected = Int(sessionModel.configuration.duration.rounded())
+            == minutes * 60
+        let accessibilityLabel = "\(languageModel.text[.sessionDuration]) "
+            + languageModel.text.duration(TimeInterval(minutes * 60))
+
+        if isSelected {
+            Button("\(minutes)m") {
+                updateConfiguration {
+                    $0.duration = TimeInterval(minutes * 60)
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.accentColor)
+            .controlSize(.small)
+            .accessibilityLabel(accessibilityLabel)
+        } else {
+            Button("\(minutes)m") {
+                updateConfiguration {
+                    $0.duration = TimeInterval(minutes * 60)
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityLabel(accessibilityLabel)
+        }
+    }
+
+    private func settingsSectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+    }
+
     private var generalSettings: some View {
         VStack(alignment: .leading, spacing: 8) {
+            settingsSectionHeader(languageModel.text[.settingsSectionTiming])
+
             Toggle(
                 languageModel.text[.autoStart],
                 isOn: boolBinding(\.autoStartEnabled)
@@ -179,6 +167,21 @@ struct SessionSettingsTabsView: View {
                 languageModel.text[.showRemainingTime],
                 isOn: boolBinding(\.showsRemainingTime)
             )
+
+            Toggle(
+                languageModel.text[.recentOutcomeMarker],
+                isOn: boolBinding(\.showsRecentOutcomeMarker)
+            )
+
+            Toggle(
+                languageModel.text[.finalWarning],
+                isOn: boolBinding(\.showsFinalWarning)
+            )
+
+            Divider()
+                .padding(.vertical, 2)
+
+            settingsSectionHeader(languageModel.text[.settingsSectionFeedback])
 
             enumPicker(
                 title: languageModel.text[.notificationDelivery],
@@ -234,19 +237,16 @@ struct SessionSettingsTabsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Toggle(
-                languageModel.text[.recentOutcomeMarker],
-                isOn: boolBinding(\.showsRecentOutcomeMarker)
-            )
-
-            Toggle(
-                languageModel.text[.finalWarning],
-                isOn: boolBinding(\.showsFinalWarning)
-            )
-
-            HStack {
+            HStack(spacing: 6) {
                 Text(languageModel.text[.soundMode])
                 Spacer()
+                if sessionModel.configuration.soundMode != .off {
+                    Button(languageModel.text[.previewSound]) {
+                        sessionModel.previewSound()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
                 Picker(
                     languageModel.text[.soundMode],
                     selection: Binding(
@@ -283,17 +283,12 @@ struct SessionSettingsTabsView: View {
                     .monospacedDigit()
                     .frame(width: 38, alignment: .trailing)
                 }
-
-                if sessionModel.configuration.soundMode == .meiniuSignature {
-                    HStack {
-                        Spacer()
-                        Button(languageModel.text[.previewSound]) {
-                            sessionModel.previewSound()
-                        }
-                        .buttonStyle(.borderless)
-                    }
-                }
             }
+
+            Divider()
+                .padding(.vertical, 2)
+
+            settingsSectionHeader(languageModel.text[.settingsSectionGeneral])
 
             HStack {
                 Text(languageModel.text[.language])
@@ -332,33 +327,50 @@ struct SessionSettingsTabsView: View {
                     )
                     .lineLimit(2)
             }
+
+            Toggle(
+                languageModel.text[.passiveMediaAssistance],
+                isOn: boolBinding(\.passiveMediaAssistanceEnabled)
+            )
+
+            panelNote(languageModel.text[.passiveMediaAssistanceNote])
         }
         .toggleStyle(.checkbox)
     }
 
     private var activityStatus: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(
-                languageModel.text.activityStatus(
-                    isActive: activityModel.observation.isActive
-                ),
-                systemImage: activityModel.statusSymbol
-            )
-            .font(.title3.weight(.semibold))
-            .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(
-                activityModel.observation.isActive
-                    ? Color.green
-                    : Color.orange
-            )
-
-            Text(
-                languageModel.text.inputAge(
-                    activityModel.observation.secondsSinceLastInput
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Label(
+                    languageModel.text.activityStatus(
+                        isActive: activityModel.observation.isActive
+                    ),
+                    systemImage: activityModel.statusSymbol
                 )
-            )
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .font(.headline)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(
+                    activityModel.observation.isActive
+                        ? Color.green
+                        : Color.orange
+                )
+
+                if let streak = sessionModel.activityStreak {
+                    Text(
+                        "· \(languageModel.text.duration(streak.duration(at: activityModel.observation.observedAt)))"
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                }
+
+                Spacer()
+
+                HoverHelpIcon(
+                    label: languageModel.text[.howItWorks],
+                    message: languageModel.text[.activityPrivacyNote]
+                )
+            }
 
             Text(
                 languageModel.text.sessionExplanation(
@@ -366,19 +378,9 @@ struct SessionSettingsTabsView: View {
                     startMode: sessionModel.update.startMode
                 )
             )
-            .font(.caption)
+            .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-
-            if let streak = sessionModel.activityStreak {
-                Text(
-                    languageModel.text.activityStreak(
-                        streak.duration(at: activityModel.observation.observedAt)
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
 
             Text(languageModel.text.dailySummary(sessionModel.dailySummary))
                 .font(.caption)
@@ -399,16 +401,6 @@ struct SessionSettingsTabsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            panelNote(languageModel.text[.activityPrivacyNote])
-
-            Divider()
-
-            Toggle(
-                languageModel.text[.passiveMediaAssistance],
-                isOn: boolBinding(\.passiveMediaAssistanceEnabled)
-            )
-            .toggleStyle(.checkbox)
-
             if sessionModel.passiveEngagementIsSupportingSession {
                 Label(
                     languageModel.text[.passiveMediaSupporting],
@@ -417,8 +409,6 @@ struct SessionSettingsTabsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
-
-            panelNote(languageModel.text[.passiveMediaAssistanceNote])
         }
     }
 
@@ -518,24 +508,6 @@ struct SessionSettingsTabsView: View {
         sessionModel.updateSettings(configuration)
     }
 
-}
-
-private struct MenuBarTabButtonStyle: ButtonStyle {
-    let isSelected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
-            .padding(.vertical, 6)
-            .background(
-                (isSelected ? Color.primary.opacity(0.20) : Color.clear)
-                    .opacity(configuration.isPressed ? 0.72 : 1),
-                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-            )
-            .contentShape(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-            )
-    }
 }
 
 private struct HoverHelpIcon: View {

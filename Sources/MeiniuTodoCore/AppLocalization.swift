@@ -49,6 +49,9 @@ public enum AppTextKey: Sendable {
     case timing
     case settings
     case activity
+    case settingsSectionTiming
+    case settingsSectionFeedback
+    case settingsSectionGeneral
     case sessionDuration
     case activationWindow
     case awayGracePeriod
@@ -236,17 +239,42 @@ public struct AppLocalization: Equatable, Sendable {
     }
 
     public func dailySummary(_ summary: DailySessionSummary) -> String {
+        if summary.completedCount == 0
+            && summary.awayCount == 0
+            && summary.cancelledCount == 0 {
+            switch language {
+            case .english:
+                return "Today: no Sessions yet"
+            case .simplifiedChinese:
+                return "今日暂无专注记录"
+            }
+        }
+
         switch language {
         case .english:
-            return "Today: \(summary.completedCount) completed "
-                + "(\(duration(summary.completedDuration))), "
-                + "\(summary.awayCount) away, "
-                + "\(summary.cancelledCount) cancelled"
+            var parts = [
+                "Today: \(summary.completedCount) completed "
+                    + "(\(duration(summary.completedDuration)))"
+            ]
+            if summary.awayCount > 0 {
+                parts.append("\(summary.awayCount) away")
+            }
+            if summary.cancelledCount > 0 {
+                parts.append("\(summary.cancelledCount) cancelled")
+            }
+            return parts.joined(separator: ", ")
         case .simplifiedChinese:
-            return "今日：完成 \(summary.completedCount) 次"
-                + "（\(duration(summary.completedDuration))），"
-                + "离开 \(summary.awayCount) 次，"
-                + "取消 \(summary.cancelledCount) 次"
+            var parts = [
+                "今日：完成 \(summary.completedCount) 次"
+                    + "（\(duration(summary.completedDuration))）"
+            ]
+            if summary.awayCount > 0 {
+                parts.append("离开 \(summary.awayCount) 次")
+            }
+            if summary.cancelledCount > 0 {
+                parts.append("取消 \(summary.cancelledCount) 次")
+            }
+            return parts.joined(separator: "，")
         }
     }
 
@@ -527,6 +555,9 @@ public struct AppLocalization: Equatable, Sendable {
         case .timing: return "Timing"
         case .settings: return "Settings"
         case .activity: return "Activity"
+        case .settingsSectionTiming: return "Timing & Menu Bar"
+        case .settingsSectionFeedback: return "Feedback & Sound"
+        case .settingsSectionGeneral: return "General"
         case .sessionDuration: return "Session Duration"
         case .activationWindow: return "Activation Window"
         case .awayGracePeriod: return "Away Grace Period"
@@ -544,7 +575,7 @@ public struct AppLocalization: Equatable, Sendable {
         case .hudDuration: return "HUD duration"
         case .recentOutcomeMarker: return "Show recent outcome marker"
         case .finalWarning: return "Tint the final two minutes"
-        case .soundMode: return "End sound"
+        case .soundMode: return "Sound"
         case .soundOff: return "Off"
         case .soundSystemDefault: return "System default"
         case .soundMeiniuSignature: return "Meiniu signature"
@@ -591,6 +622,9 @@ public struct AppLocalization: Equatable, Sendable {
         case .timing: return "计时"
         case .settings: return "设置"
         case .activity: return "活动"
+        case .settingsSectionTiming: return "计时与菜单栏"
+        case .settingsSectionFeedback: return "提醒与声音"
+        case .settingsSectionGeneral: return "通用"
         case .sessionDuration: return "专注时长"
         case .activationWindow: return "启动确认时长"
         case .awayGracePeriod: return "离开宽限期"
@@ -608,7 +642,7 @@ public struct AppLocalization: Equatable, Sendable {
         case .hudDuration: return "HUD 展示时长"
         case .recentOutcomeMarker: return "显示最近结果标记"
         case .finalWarning: return "最后两分钟使用提示色"
-        case .soundMode: return "结束声音"
+        case .soundMode: return "提示音"
         case .soundOff: return "关闭"
         case .soundSystemDefault: return "系统默认"
         case .soundMeiniuSignature: return "Meiniu 声音"

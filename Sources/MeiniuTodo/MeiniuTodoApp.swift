@@ -3,48 +3,8 @@ import MeiniuTodoCore
 import SwiftUI
 
 enum MenuBarPanelLayout {
-    static let width: CGFloat = 300
-    static let tabContentHeight: CGFloat = 300
-
-    static func contentHeight(for _: MenuBarPanelTab) -> CGFloat {
-        tabContentHeight
-    }
-
-    static func panelHeight(
-        for tab: MenuBarPanelTab,
-        isRunning: Bool,
-        hasLastOutcome: Bool
-    ) -> CGFloat {
-        let verticalPadding: CGFloat = 24
-        let primaryButtonHeight: CGFloat = 38
-        let extensionButtonsHeight: CGFloat = isRunning ? 42 : 0
-        let tabSelectorHeight: CGFloat = 40
-        let layoutSpacing: CGFloat = 24
-        let outcomeHeight: CGFloat = hasLastOutcome ? 22 : 0
-
-        return verticalPadding
-            + primaryButtonHeight
-            + extensionButtonsHeight
-            + tabSelectorHeight
-            + layoutSpacing
-            + contentHeight(for: tab)
-            + outcomeHeight
-    }
-
-    static func size(
-        for tab: MenuBarPanelTab,
-        isRunning: Bool,
-        hasLastOutcome: Bool
-    ) -> CGSize {
-        CGSize(
-            width: width,
-            height: panelHeight(
-                for: tab,
-                isRunning: isRunning,
-                hasLastOutcome: hasLastOutcome
-            )
-        )
-    }
+    static let width: CGFloat = 340
+    static let scrollContentHeight: CGFloat = 300
 }
 
 struct MenuBarPanelView: View {
@@ -69,7 +29,7 @@ struct MenuBarPanelView: View {
                     .font(.body.weight(.semibold).monospacedDigit())
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(LiquidPrimaryButtonStyle())
+            .modifier(SessionPrimaryButtonStyle())
             .onHover { primaryButtonHovered = $0 }
 
             if sessionModel.isRunning {
@@ -81,12 +41,8 @@ struct MenuBarPanelView: View {
                             languageModel.text.extendSession(minutes: 5),
                             systemImage: "clock.badge.plus"
                         )
+                        .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(
-                        SessionExtensionButtonStyle(
-                            tint: Color(nsColor: .controlAccentColor)
-                        )
-                    )
 
                     Button {
                         sessionModel.extend(by: 10 * 60)
@@ -95,13 +51,11 @@ struct MenuBarPanelView: View {
                             languageModel.text.extendSession(minutes: 10),
                             systemImage: "clock.badge.plus"
                         )
+                        .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(
-                        SessionExtensionButtonStyle(
-                            tint: Color(nsColor: .controlAccentColor)
-                        )
-                    )
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .contain)
             }
@@ -121,15 +75,8 @@ struct MenuBarPanelView: View {
             }
         }
         .padding(12)
-        .frame(
-            width: MenuBarPanelLayout.width,
-            height: MenuBarPanelLayout.panelHeight(
-                for: panelModel.selectedTab,
-                isRunning: sessionModel.isRunning,
-                hasLastOutcome: sessionModel.lastOutcome != nil
-            ),
-            alignment: .topLeading
-        )
+        .frame(width: MenuBarPanelLayout.width)
+        .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             launchAtLoginModel.refresh()
         }
@@ -148,86 +95,17 @@ struct MenuBarPanelView: View {
     }
 }
 
-private struct SessionExtensionButtonStyle: ButtonStyle {
-    let tint: Color
-
-    private let shape = RoundedRectangle(
-        cornerRadius: 9,
-        style: .continuous
-    )
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.medium))
-            .foregroundStyle(tint)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
-            .background(
-                tint.opacity(configuration.isPressed ? 0.20 : 0.10),
-                in: shape
-            )
-            .contentShape(shape)
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(
-                .easeOut(duration: 0.12),
-                value: configuration.isPressed
-            )
-    }
-}
-
-private struct LiquidPrimaryButtonStyle: ButtonStyle {
-    private let shape = RoundedRectangle(
-        cornerRadius: 9,
-        style: .continuous
-    )
-
+private struct SessionPrimaryButtonStyle: ViewModifier {
     @ViewBuilder
-    func makeBody(configuration: Configuration) -> some View {
+    func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            configuration.label
-                .foregroundStyle(.white)
-                .padding(.vertical, 8)
-                .background(
-                    Color(nsColor: .controlAccentColor).opacity(0.58),
-                    in: shape
-                )
-                .glassEffect(
-                    .regular.tint(
-                        Color(nsColor: .controlAccentColor).opacity(0.78)
-                    ),
-                    in: shape
-                )
-                .overlay {
-                    shape.strokeBorder(
-                        Color.white.opacity(0.18),
-                        lineWidth: 0.8
-                    )
-                }
-                .opacity(configuration.isPressed ? 0.82 : 1)
-                .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            content
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
         } else {
-            configuration.label
-                .foregroundStyle(.white)
-                .padding(.vertical, 8)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            Color(nsColor: .controlAccentColor).opacity(0.90),
-                            Color(nsColor: .controlAccentColor),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    in: shape
-                )
-                .overlay {
-                    shape.strokeBorder(
-                        Color.white.opacity(0.16),
-                        lineWidth: 0.8
-                    )
-                }
-                .opacity(configuration.isPressed ? 0.82 : 1)
-                .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            content
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
         }
     }
 }

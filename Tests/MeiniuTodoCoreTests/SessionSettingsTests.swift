@@ -13,7 +13,7 @@ final class SessionSettingsTests: XCTestCase {
         XCTAssertTrue(configuration.showsSessionHUD)
         XCTAssertFalse(configuration.showsAutomaticStartHUD)
         XCTAssertFalse(configuration.endRemindersEnabled)
-        XCTAssertEqual(configuration.soundMode, .systemDefault)
+        XCTAssertEqual(configuration.soundMode, .meiniuSignature)
         XCTAssertEqual(configuration.soundVolume, 0.55)
         XCTAssertTrue(configuration.showsRecentOutcomeMarker)
         XCTAssertTrue(configuration.showsFinalWarning)
@@ -76,7 +76,7 @@ final class SessionSettingsTests: XCTestCase {
             showsSessionHUD: false,
             showsAutomaticStartHUD: true,
             endRemindersEnabled: true,
-            soundMode: .meiniuSignature,
+            soundMode: .systemDefault,
             soundVolume: 0.8,
             showsRecentOutcomeMarker: false,
             showsFinalWarning: false,

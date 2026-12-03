@@ -45,14 +45,62 @@ final class SessionFeedbackTests: XCTestCase {
         )
     }
 
-    func testUninterruptedCompletionGetsStrongSignalAndDefaultSound() {
+    func testStartSoundCueFollowsStartModeAndSoundMode() {
+        let signatureConfig = SessionConfiguration(soundMode: .meiniuSignature)
+        let systemConfig = SessionConfiguration(soundMode: .systemDefault)
+        let offConfig = SessionConfiguration(soundMode: .off)
+
+        XCTAssertEqual(
+            SessionFeedbackPolicy.startSoundCue(
+                for: .manual,
+                configuration: signatureConfig
+            ),
+            .startedManual
+        )
+        XCTAssertEqual(
+            SessionFeedbackPolicy.startSoundCue(
+                for: .automatic,
+                configuration: signatureConfig
+            ),
+            .startedAutomatic
+        )
+        XCTAssertEqual(
+            SessionFeedbackPolicy.startSoundCue(
+                for: .manual,
+                configuration: systemConfig
+            ),
+            .startedManual
+        )
+        XCTAssertEqual(
+            SessionFeedbackPolicy.startSoundCue(
+                for: .automatic,
+                configuration: systemConfig
+            ),
+            .startedAutomatic
+        )
+        XCTAssertNil(
+            SessionFeedbackPolicy.startSoundCue(
+                for: .manual,
+                configuration: offConfig
+            )
+        )
+        XCTAssertNil(
+            SessionFeedbackPolicy.startSoundCue(
+                for: .automatic,
+                configuration: offConfig
+            )
+        )
+    }
+
+    func testUninterruptedCompletionGetsStrongSignalAndDefaultSoundInNotificationCenter() {
         let event = makeEvent(
             outcome: .completed,
             continuity: .uninterrupted
         )
         let configuration = SessionConfiguration(
             endRemindersEnabled: true,
-            soundMode: .systemDefault
+            soundMode: .systemDefault,
+            notificationDelivery: .notificationCenter
         )
 
         let decision = SessionFeedbackPolicy.decision(
@@ -64,7 +112,43 @@ final class SessionFeedbackTests: XCTestCase {
         XCTAssertEqual(decision.intensity, .strongest)
         XCTAssertEqual(decision.reminder, .completed)
         XCTAssertEqual(decision.sound, .default)
+        XCTAssertFalse(decision.playsSignatureSound)
+        XCTAssertNil(decision.soundCue)
         XCTAssertEqual(decision.marker, .completed)
+    }
+
+    func testSystemDefaultInHUDModeProducesLocalCompletionSoundCue() {
+        let strongEvent = makeEvent(
+            outcome: .completed,
+            continuity: .uninterrupted
+        )
+        let mediumEvent = makeEvent(
+            outcome: .completed,
+            continuity: .graceRecovered
+        )
+        let hudConfig = SessionConfiguration(
+            showsSessionHUD: true,
+            endRemindersEnabled: false,
+            soundMode: .systemDefault,
+            notificationDelivery: .hud
+        )
+
+        let strongDecision = SessionFeedbackPolicy.decision(
+            for: strongEvent,
+            configuration: hudConfig
+        )
+        let mediumDecision = SessionFeedbackPolicy.decision(
+            for: mediumEvent,
+            configuration: hudConfig
+        )
+
+        XCTAssertEqual(strongDecision.sound, .none)
+        XCTAssertFalse(strongDecision.playsSignatureSound)
+        XCTAssertEqual(strongDecision.soundCue, .completedStrong)
+
+        XCTAssertEqual(mediumDecision.sound, .none)
+        XCTAssertFalse(mediumDecision.playsSignatureSound)
+        XCTAssertEqual(mediumDecision.soundCue, .completedMedium)
     }
 
     func testGraceRecoveredCompletionIsMediumAndDoesNotClaimUninterrupted() {
@@ -74,46 +158,73 @@ final class SessionFeedbackTests: XCTestCase {
         )
         let decision = SessionFeedbackPolicy.decision(
             for: event,
-            configuration: SessionConfiguration(endRemindersEnabled: true)
+            configuration: SessionConfiguration(
+                endRemindersEnabled: true,
+                soundMode: .systemDefault
+            )
         )
 
         XCTAssertEqual(decision.intensity, .medium)
         XCTAssertEqual(decision.marker, .completed)
         XCTAssertEqual(decision.sound, .default)
+        XCTAssertNil(decision.soundCue)
     }
 
-    func testSignatureModeUsesTheLocalOwnerInsteadOfNotificationSound() {
-        let event = makeEvent(
+    func testSignatureModeUsesLocalCompletionCuesInsteadOfNotificationSound() {
+        let strongEvent = makeEvent(
             outcome: .completed,
             continuity: .uninterrupted
         )
-        let decision = SessionFeedbackPolicy.decision(
-            for: event,
-            configuration: SessionConfiguration(
-                endRemindersEnabled: true,
-                soundMode: .meiniuSignature
-            )
+        let mediumEvent = makeEvent(
+            outcome: .completed,
+            continuity: .graceRecovered
+        )
+        let config = SessionConfiguration(
+            endRemindersEnabled: true,
+            soundMode: .meiniuSignature
         )
 
-        XCTAssertEqual(decision.sound, .none)
-        XCTAssertTrue(decision.playsSignatureSound)
+        let strongDecision = SessionFeedbackPolicy.decision(
+            for: strongEvent,
+            configuration: config
+        )
+        let mediumDecision = SessionFeedbackPolicy.decision(
+            for: mediumEvent,
+            configuration: config
+        )
+
+        XCTAssertEqual(strongDecision.sound, .none)
+        XCTAssertTrue(strongDecision.playsSignatureSound)
+        XCTAssertEqual(strongDecision.soundCue, .completedStrong)
+
+        XCTAssertEqual(mediumDecision.sound, .none)
+        XCTAssertTrue(mediumDecision.playsSignatureSound)
+        XCTAssertEqual(mediumDecision.soundCue, .completedMedium)
     }
 
-    func testAwayIsMutedAndSilentByDefaultWhileRemainingVisible() {
+    func testAwayRemainsSilentAcrossAllSoundModesWhileRemainingVisible() {
         let event = makeEvent(
             outcome: .away,
             continuity: .awayGraceEnded
         )
-        let decision = SessionFeedbackPolicy.decision(
-            for: event,
-            configuration: SessionConfiguration(endRemindersEnabled: true)
-        )
 
-        XCTAssertEqual(decision.hudKind, .away)
-        XCTAssertEqual(decision.intensity, .muted)
-        XCTAssertEqual(decision.reminder, .away)
-        XCTAssertEqual(decision.sound, .none)
-        XCTAssertEqual(decision.marker, .away)
+        for mode in SessionSoundMode.allCases {
+            let decision = SessionFeedbackPolicy.decision(
+                for: event,
+                configuration: SessionConfiguration(
+                    endRemindersEnabled: true,
+                    soundMode: mode
+                )
+            )
+
+            XCTAssertEqual(decision.hudKind, .away)
+            XCTAssertEqual(decision.intensity, .muted)
+            XCTAssertEqual(decision.reminder, .away)
+            XCTAssertEqual(decision.sound, .none)
+            XCTAssertFalse(decision.playsSignatureSound)
+            XCTAssertNil(decision.soundCue)
+            XCTAssertEqual(decision.marker, .away)
+        }
     }
 
     func testDisabledFeedbackChannelsDoNotLeakThroughPolicy() {
@@ -136,24 +247,44 @@ final class SessionFeedbackTests: XCTestCase {
         XCTAssertNil(decision.hudKind)
         XCTAssertNil(decision.reminder)
         XCTAssertEqual(decision.sound, .none)
+        XCTAssertFalse(decision.playsSignatureSound)
+        XCTAssertNil(decision.soundCue)
         XCTAssertNil(decision.marker)
     }
 
-    func testCancelledEventHasNoEndFeedback() {
+    func testCancelledEventEmitsCancelledCueOnlyWhenSoundIsEnabled() {
         let event = makeEvent(
             outcome: .cancelled,
             continuity: .uninterrupted
         )
-        let decision = SessionFeedbackPolicy.decision(
-            for: event,
-            configuration: .default
-        )
 
-        XCTAssertEqual(decision.hudKind, .cancelled)
-        XCTAssertEqual(decision.intensity, .neutral)
-        XCTAssertNil(decision.reminder)
-        XCTAssertEqual(decision.sound, .none)
-        XCTAssertNil(decision.marker)
+        let signatureDecision = SessionFeedbackPolicy.decision(
+            for: event,
+            configuration: SessionConfiguration(soundMode: .meiniuSignature)
+        )
+        XCTAssertEqual(signatureDecision.hudKind, .cancelled)
+        XCTAssertEqual(signatureDecision.intensity, .neutral)
+        XCTAssertNil(signatureDecision.reminder)
+        XCTAssertEqual(signatureDecision.sound, .none)
+        XCTAssertTrue(signatureDecision.playsSignatureSound)
+        XCTAssertEqual(signatureDecision.soundCue, .cancelled)
+        XCTAssertNil(signatureDecision.marker)
+
+        let systemDecision = SessionFeedbackPolicy.decision(
+            for: event,
+            configuration: SessionConfiguration(soundMode: .systemDefault)
+        )
+        XCTAssertEqual(systemDecision.sound, .none)
+        XCTAssertFalse(systemDecision.playsSignatureSound)
+        XCTAssertEqual(systemDecision.soundCue, .cancelled)
+
+        let offDecision = SessionFeedbackPolicy.decision(
+            for: event,
+            configuration: SessionConfiguration(soundMode: .off)
+        )
+        XCTAssertEqual(offDecision.sound, .none)
+        XCTAssertFalse(offDecision.playsSignatureSound)
+        XCTAssertNil(offDecision.soundCue)
     }
 
     func testRecentOutcomeStoreRoundTripsOnlyLatestRecord() throws {

@@ -121,6 +121,14 @@ final class AppLocalizationTests: XCTestCase {
             chinese.recentOutcome("等待", outcome: .away),
             "等待 · 上次因离开结束"
         )
+        XCTAssertEqual(english[.soundMode], "Sound")
+        XCTAssertEqual(chinese[.soundMode], "提示音")
+        XCTAssertEqual(english[.settingsSectionTiming], "Timing & Menu Bar")
+        XCTAssertEqual(chinese[.settingsSectionTiming], "计时与菜单栏")
+        XCTAssertEqual(english[.settingsSectionFeedback], "Feedback & Sound")
+        XCTAssertEqual(chinese[.settingsSectionFeedback], "提醒与声音")
+        XCTAssertEqual(english[.settingsSectionGeneral], "General")
+        XCTAssertEqual(chinese[.settingsSectionGeneral], "通用")
         XCTAssertEqual(
             english.soundMode(.systemDefault),
             "System default"
@@ -171,5 +179,89 @@ final class AppLocalizationTests: XCTestCase {
         XCTAssertNotEqual(first.detail, second.detail)
         XCTAssertFalse(first.detail.lowercased().contains("uninterrupted"))
         XCTAssertFalse(second.detail.lowercased().contains("uninterrupted"))
+    }
+
+    func testDailySummaryFormattingOmitsZeroAwayAndCancelledCounts() {
+        let english = AppLocalization(language: .english)
+        let chinese = AppLocalization(language: .simplifiedChinese)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = Date(timeIntervalSince1970: 10_000)
+
+        var summary = DailySessionSummary(
+            dayIdentifier: DailySessionSummary.dayIdentifier(
+                for: now,
+                calendar: calendar
+            )
+        )
+
+        XCTAssertEqual(english.dailySummary(summary), "Today: no Sessions yet")
+        XCTAssertEqual(chinese.dailySummary(summary), "今日暂无专注记录")
+
+        summary.record(
+            SessionEvent(
+                id: UUID(),
+                outcome: .completed,
+                startedAt: now.addingTimeInterval(-40 * 60),
+                endedAt: now,
+                actualDuration: 40 * 60,
+                startMode: .manual,
+                continuity: .uninterrupted
+            ),
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(
+            english.dailySummary(summary),
+            "Today: 1 completed (40 min)"
+        )
+        XCTAssertEqual(
+            chinese.dailySummary(summary),
+            "今日：完成 1 次（40 分钟）"
+        )
+
+        summary.record(
+            SessionEvent(
+                id: UUID(),
+                outcome: .away,
+                startedAt: now.addingTimeInterval(-10 * 60),
+                endedAt: now,
+                actualDuration: 10 * 60,
+                startMode: .automatic,
+                continuity: .uninterrupted
+            ),
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(
+            english.dailySummary(summary),
+            "Today: 1 completed (40 min), 1 away"
+        )
+        XCTAssertEqual(
+            chinese.dailySummary(summary),
+            "今日：完成 1 次（40 分钟），离开 1 次"
+        )
+
+        summary.record(
+            SessionEvent(
+                id: UUID(),
+                outcome: .cancelled,
+                startedAt: now.addingTimeInterval(-5 * 60),
+                endedAt: now,
+                actualDuration: 5 * 60,
+                startMode: .manual,
+                continuity: .uninterrupted
+            ),
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(
+            english.dailySummary(summary),
+            "Today: 1 completed (40 min), 1 away, 1 cancelled"
+        )
+        XCTAssertEqual(
+            chinese.dailySummary(summary),
+            "今日：完成 1 次（40 分钟），离开 1 次，取消 1 次"
+        )
     }
 }

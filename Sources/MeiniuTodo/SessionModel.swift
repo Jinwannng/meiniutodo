@@ -35,6 +35,7 @@ final class SessionModel: ObservableObject {
     private var activityStreakTracker = ActivityStreakTracker()
     private var pendingReturnReceipt: AwayReturnReceipt?
     private var notificationDeliveryRequestID = 0
+    private var isQuitting = false
 
     private static let passiveEvidencePollingInterval: TimeInterval = 15
 
@@ -152,6 +153,7 @@ final class SessionModel: ObservableObject {
     }
 
     func prepareForExplicitQuit() {
+        isQuitting = true
         apply(runtime.cancelForExplicitQuit(at: Date()))
     }
 
@@ -278,9 +280,10 @@ final class SessionModel: ObservableObject {
     }
 
     func previewSound() {
-        guard configuration.soundMode == .meiniuSignature else { return }
+        guard configuration.soundMode != .off else { return }
         signatureSoundPlayer.play(
-            for: .strongest,
+            cue: .completedStrong,
+            mode: configuration.soundMode,
             volume: configuration.soundVolume
         )
     }
@@ -302,12 +305,28 @@ final class SessionModel: ObservableObject {
     }
 
     private func apply(_ update: SessionUpdate) {
+        let previousState = self.update.state
         self.update = update
         if !isRunning {
             resetPassiveEngagement()
         }
         if update.state == .running, update.outcome == nil {
             lastOutcome = nil
+        }
+        if !isQuitting,
+           previousState != .running,
+           previousState != .awayGrace,
+           update.state == .running,
+           let mode = update.startMode,
+           let cue = SessionFeedbackPolicy.startSoundCue(
+               for: mode,
+               configuration: configuration
+           ) {
+            signatureSoundPlayer.play(
+                cue: cue,
+                mode: configuration.soundMode,
+                volume: configuration.soundVolume
+            )
         }
         if let event = update.event {
             lastOutcome = event.outcome
@@ -353,9 +372,12 @@ final class SessionModel: ObservableObject {
             pendingReturnReceipt = receipt
             returnReceiptStore.save(receipt)
         }
-        if feedback.playsSignatureSound {
+        if event.deliveryContext == .live,
+           !isQuitting,
+           let cue = feedback.soundCue {
             signatureSoundPlayer.play(
-                for: feedback.intensity,
+                cue: cue,
+                mode: configuration.soundMode,
                 volume: configuration.soundVolume
             )
         }

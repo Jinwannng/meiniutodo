@@ -1,72 +1,202 @@
 import AppKit
 import MeiniuTodoCore
 
-/// Generates the small Meiniu motif in memory so the app does not ship a
-/// copied third-party sound asset. Notifications remain the only owner of the
-/// system-default sound; this player is used only for the explicit signature
-/// mode.
+/// Plays lightweight local audio cues for MeiniuTodo: synthesized warm
+/// marimba/glass motifs in `.meiniuSignature` mode and cloned native macOS
+/// system sounds in `.systemDefault` mode.
 @MainActor
 final class MeiniuSignatureSoundPlayer {
+    private struct NoteSpec {
+        let frequency: Double
+        let startTime: Double
+        let duration: Double
+    }
+
+    private struct CueRecipe {
+        let notes: [NoteSpec]
+        let baseVolume: Double
+
+        var totalDuration: TimeInterval {
+            notes.map { $0.startTime + $0.duration }.max() ?? 0
+        }
+    }
+
     private var activeSounds: [UUID: NSSound] = [:]
+    private var cachedSignatureWAVs: [SessionSoundCue: (data: Data, duration: TimeInterval)] = [:]
 
     func play(
-        for intensity: SessionFeedbackIntensity,
+        cue: SessionSoundCue,
+        mode: SessionSoundMode,
         volume: Double = 0.55
     ) {
-        guard intensity == .strongest || intensity == .medium,
-              let sound = NSSound(
-                  data: Self.wavData(for: intensity)
-              ) else {
+        guard mode != .off else { return }
+
+        let clampedVolume = max(0, min(1, volume))
+        guard clampedVolume > 0 else { return }
+
+        switch mode {
+        case .off:
+            return
+        case .systemDefault:
+            playSystemSound(for: cue, volume: clampedVolume)
+        case .meiniuSignature:
+            playSignatureSound(for: cue, volume: clampedVolume)
+        }
+    }
+
+    private func playSystemSound(
+        for cue: SessionSoundCue,
+        volume: Double
+    ) {
+        let spec = Self.systemSoundSpec(for: cue)
+        guard let template = NSSound(named: NSSound.Name(spec.name)),
+              let sound = template.copy() as? NSSound else {
             return
         }
 
+        sound.volume = Float(volume * spec.volumeScale)
+        let lifetime = max(sound.duration, 0.35) + 0.15
+        startSound(sound, lifetime: lifetime)
+    }
+
+    private func playSignatureSound(
+        for cue: SessionSoundCue,
+        volume: Double
+    ) {
+        let recipe = Self.signatureRecipe(for: cue)
+        let asset = cachedSignatureWAV(for: cue, recipe: recipe)
+        guard let sound = NSSound(data: asset.data) else { return }
+
+        sound.volume = Float(volume * recipe.baseVolume)
+        startSound(sound, lifetime: asset.duration + 0.15)
+    }
+
+    private func startSound(_ sound: NSSound, lifetime: TimeInterval) {
         let id = UUID()
-        let baseVolume = intensity == .strongest ? 0.55 : 0.42
-        sound.volume = Float(max(0, min(1, volume))) * Float(baseVolume)
         activeSounds[id] = sound
         sound.play()
 
-        let lifetime = intensity == .strongest ? 0.72 : 0.42
-        DispatchQueue.main.asyncAfter(deadline: .now() + lifetime) {
-            [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + lifetime) { [weak self] in
             self?.activeSounds[id] = nil
         }
     }
 
-    private static func wavData(
-        for intensity: SessionFeedbackIntensity
-    ) -> Data {
-        let sampleRate = 44_100.0
-        let notes: [Double] = intensity == .strongest
-            ? [523.25, 659.25, 783.99]
-            : [523.25, 659.25]
-        let noteDuration = intensity == .strongest ? 0.18 : 0.14
-        let gap = intensity == .strongest ? 0.015 : 0.01
-        let totalDuration = Double(notes.count) * noteDuration
-            + Double(notes.count - 1) * gap
-        let sampleCount = Int(totalDuration * sampleRate)
-        var samples = [Int16](repeating: 0, count: sampleCount)
+    private func cachedSignatureWAV(
+        for cue: SessionSoundCue,
+        recipe: CueRecipe
+    ) -> (data: Data, duration: TimeInterval) {
+        if let cached = cachedSignatureWAVs[cue] {
+            return cached
+        }
+        let generated = (
+            data: Self.synthesizeWAV(for: recipe),
+            duration: recipe.totalDuration
+        )
+        cachedSignatureWAVs[cue] = generated
+        return generated
+    }
 
-        var cursor = 0.0
-        for frequency in notes {
-            let start = Int(cursor * sampleRate)
-            let length = Int(noteDuration * sampleRate)
-            for offset in 0..<length where start + offset < samples.count {
+    private static func systemSoundSpec(
+        for cue: SessionSoundCue
+    ) -> (name: String, volumeScale: Double) {
+        switch cue {
+        case .startedManual:
+            return ("Tink", 0.75)
+        case .startedAutomatic:
+            return ("Tink", 0.55)
+        case .cancelled:
+            return ("Pop", 0.65)
+        case .completedStrong, .completedMedium:
+            return ("Glass", 0.85)
+        }
+    }
+
+    private static func signatureRecipe(for cue: SessionSoundCue) -> CueRecipe {
+        switch cue {
+        case .startedManual:
+            return CueRecipe(
+                notes: [
+                    NoteSpec(frequency: 587.33, startTime: 0.000, duration: 0.11),
+                    NoteSpec(frequency: 880.00, startTime: 0.075, duration: 0.18),
+                ],
+                baseVolume: 0.44
+            )
+        case .startedAutomatic:
+            return CueRecipe(
+                notes: [
+                    NoteSpec(frequency: 880.00, startTime: 0.000, duration: 0.16),
+                ],
+                baseVolume: 0.24
+            )
+        case .cancelled:
+            return CueRecipe(
+                notes: [
+                    NoteSpec(frequency: 440.00, startTime: 0.000, duration: 0.11),
+                    NoteSpec(frequency: 329.63, startTime: 0.075, duration: 0.18),
+                ],
+                baseVolume: 0.36
+            )
+        case .completedStrong:
+            return CueRecipe(
+                notes: [
+                    NoteSpec(frequency: 523.25, startTime: 0.000, duration: 0.16),
+                    NoteSpec(frequency: 659.25, startTime: 0.115, duration: 0.16),
+                    NoteSpec(frequency: 783.99, startTime: 0.230, duration: 0.28),
+                ],
+                baseVolume: 0.58
+            )
+        case .completedMedium:
+            return CueRecipe(
+                notes: [
+                    NoteSpec(frequency: 523.25, startTime: 0.000, duration: 0.15),
+                    NoteSpec(frequency: 659.25, startTime: 0.115, duration: 0.24),
+                ],
+                baseVolume: 0.46
+            )
+        }
+    }
+
+    private static func synthesizeWAV(for recipe: CueRecipe) -> Data {
+        let sampleRate = 44_100.0
+        let sampleCount = max(1, Int(ceil(recipe.totalDuration * sampleRate)))
+        var mix = [Double](repeating: 0, count: sampleCount)
+
+        for note in recipe.notes {
+            let startIndex = Int(note.startTime * sampleRate)
+            let noteSamples = Int(note.duration * sampleRate)
+            let attackTime = min(0.012, note.duration * 0.2)
+            let tailTime = min(0.025, note.duration * 0.25)
+            let decayRate = 4.2 / max(note.duration, 0.01)
+
+            for offset in 0..<noteSamples {
+                let sampleIndex = startIndex + offset
+                guard sampleIndex < mix.count else { break }
+
                 let time = Double(offset) / sampleRate
-                let attack = min(1, time / 0.018)
-                let release = min(1, (noteDuration - time) / 0.045)
-                let envelope = max(0, min(attack, release))
-                let fundamental = sin(2 * Double.pi * frequency * time)
-                let fifth = sin(2 * Double.pi * frequency * 2 * time) * 0.16
-                let value = (fundamental + fifth) * envelope * 0.28
-                samples[start + offset] = Int16(
-                    max(-1, min(1, value)) * Double(Int16.max)
-                )
+                let attack = time < attackTime
+                    ? 0.5 * (1 - cos(Double.pi * time / attackTime))
+                    : 1.0
+                let decay = exp(-decayRate * max(0, time - attackTime))
+                let remaining = note.duration - time
+                let tail = remaining < tailTime
+                    ? 0.5 * (1 - cos(Double.pi * max(0, remaining) / tailTime))
+                    : 1.0
+                let envelope = attack * decay * tail
+
+                let phase = 2 * Double.pi * note.frequency * time
+                let fundamental = sin(phase)
+                let secondHarmonic = sin(phase * 2) * 0.18 * exp(-1.5 * time / note.duration)
+                let thirdHarmonic = sin(phase * 3) * 0.05 * exp(-3.0 * time / note.duration)
+                let value = (fundamental + secondHarmonic + thirdHarmonic) * envelope * 0.28
+
+                mix[sampleIndex] += value
             }
-            cursor += noteDuration + gap
         }
 
-        return makeWAV(samples: samples, sampleRate: Int(sampleRate))
+        let pcmSamples = mix.map { sample in
+            Int16(max(-1, min(1, sample)) * Double(Int16.max))
+        }
+        return makeWAV(samples: pcmSamples, sampleRate: Int(sampleRate))
     }
 
     private static func makeWAV(

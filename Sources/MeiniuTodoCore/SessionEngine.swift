@@ -70,7 +70,7 @@ public struct SessionConfiguration: Equatable, Sendable {
         showsSessionHUD: Bool = true,
         showsAutomaticStartHUD: Bool = false,
         endRemindersEnabled: Bool = false,
-        soundMode: SessionSoundMode = .systemDefault,
+        soundMode: SessionSoundMode = .meiniuSignature,
         soundVolume: Double = 0.55,
         showsRecentOutcomeMarker: Bool = true,
         showsFinalWarning: Bool = true,

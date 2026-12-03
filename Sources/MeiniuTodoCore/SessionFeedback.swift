@@ -14,6 +14,15 @@ public enum SessionOutcomeMarker: String, Codable, Equatable, Sendable {
     case away
 }
 
+/// Semantic cue played by the local sound player across the Session lifecycle.
+public enum SessionSoundCue: String, Codable, Equatable, Sendable {
+    case startedManual
+    case startedAutomatic
+    case cancelled
+    case completedStrong
+    case completedMedium
+}
+
 /// The normalized decision shared by HUD, reminder, and menu-bar feedback.
 /// Each delivery surface can consume only the channel it owns.
 public struct SessionFeedbackDecision: Equatable, Sendable {
@@ -23,6 +32,7 @@ public struct SessionFeedbackDecision: Equatable, Sendable {
     public let reminder: SessionEndReminder?
     public let sound: SessionReminderSound
     public let playsSignatureSound: Bool
+    public let soundCue: SessionSoundCue?
     public let marker: SessionOutcomeMarker?
 
     public init(
@@ -32,6 +42,7 @@ public struct SessionFeedbackDecision: Equatable, Sendable {
         reminder: SessionEndReminder?,
         sound: SessionReminderSound,
         playsSignatureSound: Bool = false,
+        soundCue: SessionSoundCue? = nil,
         marker: SessionOutcomeMarker?
     ) {
         self.event = event
@@ -40,6 +51,7 @@ public struct SessionFeedbackDecision: Equatable, Sendable {
         self.reminder = reminder
         self.sound = sound
         self.playsSignatureSound = playsSignatureSound
+        self.soundCue = soundCue
         self.marker = marker
     }
 }
@@ -60,6 +72,19 @@ public enum SessionFeedbackPolicy {
         return .started
     }
 
+    public static func startSoundCue(
+        for mode: SessionStartMode,
+        configuration: SessionConfiguration
+    ) -> SessionSoundCue? {
+        guard configuration.soundMode != .off else { return nil }
+        switch mode {
+        case .manual:
+            return .startedManual
+        case .automatic:
+            return .startedAutomatic
+        }
+    }
+
     public static func decision(
         for event: SessionEvent,
         configuration: SessionConfiguration
@@ -69,6 +94,7 @@ public enum SessionFeedbackPolicy {
         let reminder: SessionEndReminder?
         let sound: SessionReminderSound
         let playsSignatureSound: Bool
+        let soundCue: SessionSoundCue?
         let marker: SessionOutcomeMarker?
 
         switch event.outcome {
@@ -78,10 +104,31 @@ public enum SessionFeedbackPolicy {
                 ? .strongest
                 : .medium
             reminder = configuration.endRemindersEnabled ? .completed : nil
-            sound = reminder != nil && configuration.soundMode == .systemDefault
-                ? .default
-                : .none
-            playsSignatureSound = configuration.soundMode == .meiniuSignature
+            let completionCue: SessionSoundCue = intensity == .strongest
+                ? .completedStrong
+                : .completedMedium
+
+            switch configuration.soundMode {
+            case .meiniuSignature:
+                sound = .none
+                playsSignatureSound = true
+                soundCue = completionCue
+            case .systemDefault:
+                if reminder != nil {
+                    sound = .default
+                    playsSignatureSound = false
+                    soundCue = nil
+                } else {
+                    sound = .none
+                    playsSignatureSound = false
+                    soundCue = completionCue
+                }
+            case .off:
+                sound = .none
+                playsSignatureSound = false
+                soundCue = nil
+            }
+
             marker = configuration.showsRecentOutcomeMarker
                 ? .completed
                 : nil
@@ -93,13 +140,20 @@ public enum SessionFeedbackPolicy {
             // into an additional tail without changing this event contract.
             sound = .none
             playsSignatureSound = false
+            soundCue = nil
             marker = configuration.showsRecentOutcomeMarker ? .away : nil
         case .cancelled:
             hudKind = configuration.showsSessionHUD ? .cancelled : nil
             intensity = .neutral
             reminder = nil
             sound = .none
-            playsSignatureSound = false
+            if configuration.soundMode != .off {
+                soundCue = .cancelled
+                playsSignatureSound = configuration.soundMode == .meiniuSignature
+            } else {
+                soundCue = nil
+                playsSignatureSound = false
+            }
             marker = nil
         }
 
@@ -110,6 +164,7 @@ public enum SessionFeedbackPolicy {
             reminder: reminder,
             sound: sound,
             playsSignatureSound: playsSignatureSound,
+            soundCue: soundCue,
             marker: marker
         )
     }
