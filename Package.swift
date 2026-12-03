@@ -21,9 +21,6 @@ let package = Package(
             dependencies: [
                 "MeiniuTodoCore",
                 .product(name: "BorderBeamKit", package: "BorderBeamKit")
-            ],
-            resources: [
-                .copy("Resources/ThinkingOrbsDemo")
             ]
         ),
         .testTarget(

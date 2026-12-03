@@ -17,8 +17,6 @@ cp Resources/Icons/MeiniuTodo-AppIcon-1024.png \
 cp Resources/Icons/MeiniuTodo-MenuBarIcon.png \
     "$app_path/Contents/Resources/MeiniuTodo-MenuBarIcon.png"
 rm -rf "$app_path/Contents/Resources/ThinkingOrbsDemo"
-cp -R Sources/MeiniuTodo/Resources/ThinkingOrbsDemo \
-    "$app_path/Contents/Resources/ThinkingOrbsDemo"
 rm -rf "$app_path/BorderBeamKit_BorderBeamKit.bundle"
 rm -rf "$app_path/Contents/Resources/BorderBeamKit_BorderBeamKit.bundle"
 cp -R "$bin_path/BorderBeamKit_BorderBeamKit.bundle" \
