@@ -1,17 +1,13 @@
 # MeiniuTodo 项目状态
 
-> 当前验收文档：[0.5.0 Roadmap Completion](acceptance/0.5-roadmap-completion.md)
+> 开发进程与归档记录：[Development Progress & Archive](development-progress.md)
+> 历史验收文档：[0.5.0 Roadmap Completion](acceptance/0.5-roadmap-completion.md)
 
-最后更新：2026-08-03
+最后更新：2026-12-05
 
 ## 当前结论
 
-MeiniuTodo `0.5.0` 已完成 0.2.1 Boundary Correctness、0.3 Meiniu Signal、
-0.4 Explainable Autopilot、0.5 Calm Controls 以及版本/无障碍收尾，当前
-状态为 **ready-for-human**。自动测试、Release 构建、ad-hoc 签名和真实
-app 启动 smoke test 均已通过；人工统一验收尚未勾选。
-
-当前验收分支：`05`。未 push、未改写历史。
+MeiniuTodo 已完成 `0.5.0` 路线图及归档前收尾优化（原生 `NSPopover` 排版收紧、「活动」页精简、全生命周期提示音与 `ThinkingOrbs` 废弃实验清理），当前状态为 **archived（阶段性开发结束，暂时归档）**。全量自动测试（107/107）、Release 构建、ad-hoc 签名、本机 `/Applications/MeiniuTodo.app` 安装与开机自启均已完成。
 
 ## 进度概览
 
